@@ -50,7 +50,7 @@ sudo apt install python3 python3-gi python3-gi-cairo python3-cairo gir1.2-gtk-3.
 ```
 
 ```bash
-git clone https://github.com/<BENUTZER>/antinetz-eye-chat.git ~/antinetz-eye-chat
+git clone https://github.com/thomasschuck22-hash/antinetz-eye-chat.git ~/antinetz-eye-chat
 ```
 
 ```bash
