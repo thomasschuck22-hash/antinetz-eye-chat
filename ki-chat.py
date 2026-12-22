@@ -322,6 +322,7 @@ class EyeChat(Gtk.Window):
         self.voice_proc = None
         self.voice_file = None
         self.voice_busy = False
+        self._status_busy = False
 
         self._apply_css()
         self._build_ui()
@@ -944,7 +945,14 @@ class EyeChat(Gtk.Window):
 
     # ── Status ──
     def _refresh_status(self):
-        self._set_ollama_status(ollama_ok(self._get_active_host()))
+        # Netzabfragen im Hintergrund: ein langsamer Tunnel darf die GUI
+        # nicht einfrieren. Dabei wird auch die Modellliste abgeglichen,
+        # damit spaeter auf dem Server geladene Modelle erscheinen.
+        if not self._status_busy:
+            self._status_busy = True
+            host = self._get_active_host()
+            threading.Thread(target=self._status_worker, args=(host,),
+                             daemon=True).start()
 
         gok = goose_running()
         self.lbl_goose.set_text("●" if gok else "○")
@@ -953,6 +961,37 @@ class EyeChat(Gtk.Window):
         ctx2.remove_class("status-off")
         ctx2.add_class("status-on" if gok else "status-off")
         return True
+
+    def _status_worker(self, host):
+        ok = ollama_ok(host)
+        models = get_models(host) if ok else []
+        GLib.idle_add(self._apply_status, host, ok, models)
+
+    def _apply_status(self, host, ok, models):
+        self._status_busy = False
+        if host != self._get_active_host():
+            return False          # Host wurde inzwischen gewechselt
+        self._set_ollama_status(ok)
+        if ok and models:
+            self._sync_model_list(models)
+        return False
+
+    def _sync_model_list(self, models):
+        """Modell-Combo still an die Serverliste angleichen (Auswahl bleibt)."""
+        model = self.cmb_model.get_model()
+        current = [row[0] for row in model] if model is not None else []
+        if current == models or self.cmb_model.props.popup_shown:
+            return
+        active = self.cmb_model.get_active_text()
+        pick, _ = self._fill_models(
+            models, [active, self.settings.get("base_model")])
+        added = [m for m in models if m not in current]
+        if added:
+            self._append_sys("Neue Modelle auf dem Host: " + ", ".join(added))
+        if active and pick != active:
+            self._append_sys(
+                f"Modell '{active}' ist auf dem Host nicht mehr vorhanden – "
+                f"'{pick}' gewählt.")
 
     # ── Chat-Nachrichten ──
     def _append_sys(self, text):

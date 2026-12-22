@@ -128,6 +128,11 @@ werden als `https://` behandelt; für einen unverschlüsselten Host `http://` mi
   beim Start das alphabetisch erste Modell (z. B. `ki-agent`) gewählt, die Meldung nannte
   aber das gespeicherte. Jetzt gilt dieselbe Auswahl-Logik wie beim Host-Wechsel, und das
   Panel meldet die Abweichung. Ist der Host offline, bleibt das gespeicherte Modell stehen.
+- **Später geladene Modelle fehlten:** Die Modellliste wurde nur beim Start, bei Enter im
+  URL-Feld, beim Host-Wechsel und bei „Anwenden“ geladen. Lud man danach Modelle auf den
+  Server (z. B. `ollama pull` in Colab), fehlten sie im Auswahlfeld. Jetzt gleicht Eye Chat die
+  Liste alle 5 Sekunden im Hintergrund ab, ohne die GUI zu blockieren, behält die Auswahl und
+  meldet neue Modelle im Panel.
 
 ## Lizenz
 
