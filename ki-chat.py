@@ -78,13 +78,88 @@ MAUS_TOOL = {
     },
 }
 MAUS_MAX_SCHRITTE = 15     # Werkzeug-Runden pro Nachricht
+
+# ── Datei-Werkzeug fuer den Chat: nur im eigenen Home-Ordner, nie loeschen ──
+DATEI_TOOL = {
+    "type": "function",
+    "function": {
+        "name": "dateien",
+        "description": (
+            "Ordnet Dateien im Home-Ordner des Nutzers. Aktionen: "
+            "liste (pfad) zeigt den Inhalt eines Ordners mit Dateityp und Groesse; "
+            "ordner (pfad) legt einen Ordner an; "
+            "verschiebe (verschiebungen: Liste von {quelle, ziel}) verschiebt Dateien. "
+            "ziel ist ein Ordner (Datei kommt hinein) oder ein voller neuer Pfad. "
+            "Schau dir einen Ordner immer erst mit liste an, bevor du verschiebst, und "
+            "verschiebe alle Dateien einer Aufgabe in EINEM verschiebe-Aufruf. "
+            "Pfade duerfen mit ~/ beginnen. Loeschen ist nicht moeglich; vorhandene "
+            "Dateien werden nie ueberschrieben."),
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "aktion": {"type": "string", "enum": ["liste", "ordner", "verschiebe"]},
+                "pfad": {"type": "string"},
+                "verschiebungen": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {"quelle": {"type": "string"},
+                                       "ziel": {"type": "string"}},
+                        "required": ["quelle", "ziel"],
+                    },
+                },
+            },
+            "required": ["aktion"],
+        },
+    },
+}
+DATEI_MAX_LISTE = 200
+DATEI_MAX_VERSCHIEBUNGEN = 300
+
+
+def xdg_ordner():
+    """Die Benutzerordner (Bilder, Dokumente ...) aus ~/.config/user-dirs.dirs."""
+    home = Path.home()
+    out = {}
+    try:
+        for line in (home / ".config/user-dirs.dirs").read_text().splitlines():
+            m = re.match(r'XDG_(\w+)_DIR="(.*)"', line.strip())
+            if m:
+                out[m.group(1).lower()] = Path(m.group(2).replace("$HOME", str(home)))
+    except OSError:
+        pass
+    return out
+
+
+def home_pfad(text):
+    """Pfad aus der Werkzeug-Eingabe aufloesen; nur innerhalb von ~ und ohne
+    versteckte Eintraege (z. B. ~/.ssh, ~/.config). Sonst ValueError."""
+    home = Path.home().resolve()
+    text = str(text or "").strip()
+    if not text:
+        raise ValueError("Pfad fehlt")
+    p = Path(text).expanduser()
+    if not p.is_absolute():
+        p = home / p
+    p = Path(os.path.normpath(p))
+    try:
+        rel = p.relative_to(home)
+    except ValueError:
+        raise ValueError(f"{p} liegt ausserhalb des Home-Ordners")
+    if any(part.startswith(".") for part in rel.parts):
+        raise ValueError(f"{p}: versteckte Ordner/Dateien sind gesperrt")
+    # Symlinks duerfen nicht aus ~ herausfuehren
+    real = p.resolve()
+    if real != home and home not in real.parents:
+        raise ValueError(f"{p} zeigt ausserhalb des Home-Ordners")
+    return p
 # Modellquellen: Lokal, Colab-Tunnel, Cloudflare-Tunnel (Anzeigename)
 HOST_TYPES = (("local", "Lokal"), ("colab", "Colab GPU"),
               ("cloudflare", "Cloudflare Tunnel"))
 AGENT_MODEL = "ki-agent"
 # Manche Tunnel (Cloudflare) weisen den Standard-User-Agent von urllib ab
 # Versionsnummer: fortlaufend 1.0, 1.1, 1.2 ... (siehe CHANGELOG.md)
-VERSION = "1.3"
+VERSION = "1.4"
 
 HTTP_HEADERS = {"User-Agent": "Mozilla/5.0 (AnTiNeTz Eye Chat)"}
 REC_DIR = BASE / "aufnahmen"
@@ -694,6 +769,7 @@ class EyeChat(Gtk.Window):
             ("shell_rechte", "Shell"),
             ("internet_erlaubt", "Internet"),
             ("maussteuerung_enabled", "Maus"),
+            ("dateien_erlaubt", "Dateien"),
             ("subagent_enabled", "SubAgent"),
         ]
 
@@ -1181,35 +1257,54 @@ class EyeChat(Gtk.Window):
         self._append_ai_start()
 
         mode = self.cmb_mode.get_active_id() or "approve"
-        maus = (self.switches["maussteuerung_enabled"].get_active()
-                and mode != "chat" and shutil.which("xdotool") is not None)
+        tools = []
+        if mode != "chat":
+            if (self.switches["maussteuerung_enabled"].get_active()
+                    and shutil.which("xdotool")):
+                tools.append(MAUS_TOOL)
+            if self.switches["dateien_erlaubt"].get_active():
+                tools.append(DATEI_TOOL)
         threading.Thread(
             target=self._stream_response,
-            args=(model, self._get_active_host(), maus, mode), daemon=True
+            args=(model, self._get_active_host(), tools, mode), daemon=True
         ).start()
 
-    def _stream_response(self, model, host, maus=False, mode="approve"):
+    def _stream_response(self, model, host, tools=(), mode="approve"):
         try:
+            eigen = False
             for _ in range(MAUS_MAX_SCHRITTE + 1):
-                full, calls = self._chat_round(model, host, maus)
-                if maus and not calls and not full.strip():
-                    full, calls = self._chat_round(model, host, maus)
+                full, calls = self._chat_round(model, host, tools, eigen)
+                if tools and not calls and not full.strip() and not eigen:
+                    eigen = True
+                    full, calls = self._chat_round(model, host, tools, eigen)
                     if not calls and not full.strip():
                         GLib.idle_add(self._append_sys,
-                                      "Das Modell hat weder geantwortet noch die Maus "
-                                      "gesteuert. Werkzeugfähige Modelle: qwen3, qwen2.5.")
+                                      "Das Modell hat weder geantwortet noch ein Werkzeug "
+                                      "benutzt. Werkzeugfähige Modelle: qwen3, qwen2.5.")
                 if not calls:
                     break
                 self.chat_history.append(
                     {"role": "assistant", "content": full, "tool_calls": calls})
                 for call in calls:
                     fn = call.get("function", {})
-                    result = self._run_maus_call(fn.get("arguments") or {}, mode)
+                    name = fn.get("name") or "maus"
+                    args = fn.get("arguments") or {}
+                    if isinstance(args, str):
+                        try:
+                            args = json.loads(args)
+                        except ValueError:
+                            args = {}
+                    if name == "dateien" and DATEI_TOOL in tools:
+                        result = self._run_datei_call(args, mode)
+                    elif name == "maus" and MAUS_TOOL in tools:
+                        result = self._run_maus_call(args, mode)
+                    else:
+                        result = f"Fehler: Werkzeug '{name}' ist nicht freigeschaltet."
                     self.chat_history.append(
-                        {"role": "tool", "tool_name": "maus", "content": result})
+                        {"role": "tool", "tool_name": name, "content": result})
             else:
                 GLib.idle_add(self._append_sys,
-                              "Maussteuerung: Höchstzahl an Schritten erreicht, gestoppt.")
+                              "Werkzeuge: Höchstzahl an Schritten erreicht, gestoppt.")
                 full = ""
             self.chat_history.append({"role": "assistant", "content": full})
             GLib.idle_add(self._finish_response, full)
@@ -1217,11 +1312,16 @@ class EyeChat(Gtk.Window):
             GLib.idle_add(self._append_ai_chunk, f"\n[Fehler: {e}]")
             GLib.idle_add(self._finish_response, "")
 
-    def _chat_round(self, model, host, maus):
-        """Eine Anfrage an /api/chat (Streaming). Gibt Text und Werkzeugaufrufe zurueck."""
+    def _chat_round(self, model, host, tools, eigen=False):
+        """Eine Anfrage an /api/chat (Streaming). Gibt Text und Werkzeugaufrufe zurueck.
+
+        eigen=True: Werkzeuge nicht ueber Ollamas "tools"-Feld, sondern als Text in
+        der Anfrage beschreiben und <tool_call>-Bloecke selbst aus der Antwort lesen.
+        Noetig, weil manche Ollama-Versionen gueltige Aufrufe von qwen3 verschlucken
+        (leere Antwort)."""
         payload = json.dumps({
             "model": model,
-            "messages": (self._maus_messages() if maus
+            "messages": (self._tool_messages(tools, eigen) if tools
                          else self.chat_history[-20:]),
             "stream": True,
             # Modell 30 min im (GPU-)Speicher halten statt 5 min Standard
@@ -1232,7 +1332,8 @@ class EyeChat(Gtk.Window):
                 "num_ctx": int(
                     self.cmb_ctx.get_active_text() or "16384"),
             },
-            **({"tools": [MAUS_TOOL], "think": False} if maus else {}),
+            **({"think": False} if tools else {}),
+            **({"tools": list(tools)} if tools and not eigen else {}),
         }).encode()
 
         req = urllib.request.Request(
@@ -1247,7 +1348,7 @@ class EyeChat(Gtk.Window):
             resp = urllib.request.urlopen(req, timeout=180)
         except urllib.error.HTTPError as e:
             # Modelle ohne Denkmodus lehnen "think" ab -> ohne erneut versuchen
-            if not maus or e.code != 400:
+            if not tools or e.code != 400:
                 raise
             data = json.loads(payload)
             data.pop("think", None)
@@ -1267,12 +1368,34 @@ class EyeChat(Gtk.Window):
                 content = msg.get("content", "")
                 if content:
                     full_response.append(content)
-                    GLib.idle_add(self._append_ai_chunk, content)
+                    if not eigen:      # eigene Aufrufe erst nach dem Auslesen zeigen
+                        GLib.idle_add(self._append_ai_chunk, content)
                 calls.extend(msg.get("tool_calls") or [])
                 if chunk.get("done"):
                     break
 
-        return "".join(full_response), calls
+        full = "".join(full_response)
+        if eigen:
+            full, calls = self._lies_tool_calls(full)
+            if full.strip():
+                GLib.idle_add(self._append_ai_chunk, full)
+        return full, calls
+
+    @staticmethod
+    def _lies_tool_calls(text):
+        """<tool_call>{"name": ..., "arguments": {...}}</tool_call> aus dem Text holen."""
+        calls = []
+        for m in re.finditer(r"<tool_call>\s*(\{.*?\})\s*</tool_call>", text, re.S):
+            try:
+                obj = json.loads(m.group(1))
+            except ValueError:
+                continue
+            if isinstance(obj, dict) and obj.get("name"):
+                calls.append({"function": {"name": obj["name"],
+                                           "arguments": obj.get("arguments") or {}}})
+        rest = re.sub(r"<tool_call>.*?</tool_call>", "", text, flags=re.S)
+        rest = re.sub(r"<think>.*?</think>", "", rest, flags=re.S)
+        return rest.strip(), calls
 
     # ── Maussteuerung ausfuehren ──
     @staticmethod
@@ -1291,20 +1414,52 @@ class EyeChat(Gtk.Window):
                          f"bei x={x} y={y}, Mitte x={x + w // 2} y={y + h // 2}")
         return "; ".join(parts)
 
-    def _maus_messages(self):
-        """Verlauf fuer eine Anfrage mit Maus-Werkzeug: die letzte Nutzernachricht
-        bekommt die aktuellen Bildschirmmasse angehaengt (nur fuer diese Anfrage),
-        damit das Modell Koordinaten nicht raet."""
-        msgs = [dict(m) for m in self.chat_history[-20:]]
-        screens = self._screens()
+    def _tool_messages(self, tools, eigen=False):
+        """Verlauf fuer eine Anfrage mit Werkzeugen: die letzte Nutzernachricht
+        bekommt Bildschirmmasse bzw. die Benutzerordner angehaengt (nur fuer diese
+        Anfrage), damit das Modell nichts raet."""
+        msgs = [dict(m) for m in self.chat_history[-30:]]
+        if eigen:
+            for m in msgs:
+                if m.get("tool_calls"):
+                    m["content"] = (m.get("content") or "") + "".join(
+                        "<tool_call>" + json.dumps(
+                            {"name": c.get("function", {}).get("name"),
+                             "arguments": c.get("function", {}).get("arguments")},
+                            ensure_ascii=False) + "</tool_call>"
+                        for c in m.pop("tool_calls"))
+                elif m.get("role") == "tool":
+                    m["role"] = "user"
+                    m["content"] = f"<tool_response>\n{m.get('content')}\n</tool_response>"
+                    m.pop("tool_name", None)
+        extra = []
+        if MAUS_TOOL in tools:
+            screens = self._screens()
+            if screens:
+                extra.append(f"[Bildschirme: {screens}]")
+        if DATEI_TOOL in tools:
+            home = Path.home()
+            dirs = ", ".join(
+                f"{k}=~/{v.relative_to(home)}" for k, v in xdg_ordner().items()
+                if v.is_dir() and home in v.parents)
+            extra.append(f"[Home-Ordner: {home}. Benutzerordner: {dirs}]")
+        if eigen:
+            extra.append(
+                "[Werkzeuge: Du kannst diese Funktionen aufrufen:\n"
+                + "\n".join(json.dumps(t["function"], ensure_ascii=False) for t in tools)
+                + "\nFuer einen Aufruf antworte NUR mit\n<tool_call>\n"
+                '{"name": <funktionsname>, "arguments": <argumente-als-json>}'
+                "\n</tool_call>\nNach dem Ergebnis (<tool_response>) machst du weiter "
+                "oder antwortest normal.]")
         for m in reversed(msgs):
-            if m.get("role") == "user":
-                if screens:
-                    m["content"] = f"{m['content']}\n\n[Bildschirme: {screens}]"
+            if m.get("role") == "user" and not str(m.get("content", "")).startswith(
+                    "<tool_response>"):
+                if extra:
+                    m["content"] = m["content"] + "\n\n" + "\n".join(extra)
                 break
         return msgs
 
-    def _ask_maus(self, beschreibung):
+    def _ask_maus(self, beschreibung, titel="Maussteuerung freigeben?"):
         """Freigabe-Dialog im GUI-Thread; blockiert den Arbeits-Thread bis zur Antwort."""
         done = threading.Event()
         answer = {"ok": False}
@@ -1314,7 +1469,7 @@ class EyeChat(Gtk.Window):
                 transient_for=self, modal=True,
                 message_type=Gtk.MessageType.QUESTION,
                 buttons=Gtk.ButtonsType.YES_NO,
-                text="Maussteuerung freigeben?")
+                text=titel)
             dlg.format_secondary_text(beschreibung)
             dlg.set_keep_above(True)
             answer["ok"] = dlg.run() == Gtk.ResponseType.YES
@@ -1325,6 +1480,132 @@ class EyeChat(Gtk.Window):
         GLib.idle_add(show)
         done.wait()
         return answer["ok"]
+
+    # ── Datei-Werkzeug ausfuehren ──
+    @staticmethod
+    def _freier_name(ziel):
+        """Nie ueberschreiben: bei Namensgleichheit 'name (2).ext' usw."""
+        if not ziel.exists():
+            return ziel
+        for i in range(2, 1000):
+            kand = ziel.with_name(f"{ziel.stem} ({i}){ziel.suffix}")
+            if not kand.exists():
+                return kand
+        raise ValueError(f"kein freier Name fuer {ziel}")
+
+    def _plane_verschiebungen(self, liste):
+        """Pruefen und Zielpfade festlegen, noch nichts verschieben."""
+        if not isinstance(liste, list) or not liste:
+            raise ValueError("verschiebungen fehlt")
+        if len(liste) > DATEI_MAX_VERSCHIEBUNGEN:
+            raise ValueError(f"hoechstens {DATEI_MAX_VERSCHIEBUNGEN} Dateien pro Aufruf")
+        geschuetzt = {Path.home().resolve(), *[v.resolve() for v in xdg_ordner().values()]}
+        plan, fehler, belegt = [], [], set()
+        for v in liste:
+            try:
+                q = home_pfad((v or {}).get("quelle"))
+                z = home_pfad((v or {}).get("ziel"))
+                if not q.exists() and not q.is_symlink():
+                    raise ValueError(f"{q} gibt es nicht")
+                if q.resolve() in geschuetzt:
+                    raise ValueError(f"{q} ist ein Benutzerordner und bleibt, wo er ist")
+                if z.is_dir():
+                    z = z / q.name
+                if q.is_dir() and (z == q or q in z.parents):
+                    raise ValueError(f"{q} kann nicht in sich selbst verschoben werden")
+                if z == q:
+                    raise ValueError(f"{q}: Quelle und Ziel sind gleich")
+                z = self._freier_name(z)
+                while z in belegt:
+                    z = z.with_name(f"{z.stem}_{len(belegt)}{z.suffix}")
+                belegt.add(z)
+                plan.append((q, z))
+            except (ValueError, TypeError, AttributeError) as e:
+                fehler.append(str(e))
+        return plan, fehler
+
+    def _run_datei_call(self, args, mode):
+        aktion = str(args.get("aktion") or "").lower()
+        if not aktion and args.get("verschiebungen"):
+            aktion = "verschiebe"
+        home = Path.home()
+        kurz = lambda p: "~/" + str(p.relative_to(home)) if home in p.parents else str(p)
+        try:
+            if aktion == "liste":
+                d = home_pfad(args.get("pfad") or "~")
+                if not d.is_dir():
+                    return f"Fehler: {d} ist kein Ordner"
+                eintraege = sorted(d.iterdir(), key=lambda e: e.name.lower())
+                eintraege = [e for e in eintraege if not e.name.startswith(".")]
+                zeilen = []
+                for e in eintraege[:DATEI_MAX_LISTE]:
+                    if e.is_dir():
+                        zeilen.append(f"[Ordner] {e.name}")
+                    else:
+                        try:
+                            groesse = e.stat().st_size
+                        except OSError:
+                            groesse = 0
+                        typ = e.suffix.lower().lstrip(".") or "ohne Endung"
+                        zeilen.append(f"{e.name} | {typ} | {groesse // 1024} KB")
+                rest = len(eintraege) - DATEI_MAX_LISTE
+                if rest > 0:
+                    zeilen.append(f"… und {rest} weitere")
+                GLib.idle_add(self._append_sys,
+                              f"📁 liste {kurz(d)} ({len(eintraege)} Einträge)")
+                return f"Inhalt von {d} ({len(eintraege)} Einträge):\n" + (
+                    "\n".join(zeilen) or "(leer)")
+
+            if aktion == "ordner":
+                d = home_pfad(args.get("pfad"))
+                if d.exists():
+                    return f"{d} gibt es schon"
+                if mode != "auto" and not self._ask_maus(
+                        f"Ordner anlegen: {kurz(d)}", "Datei-Werkzeug freigeben?"):
+                    GLib.idle_add(self._append_sys, f"📁 Nicht freigegeben: Ordner {kurz(d)}")
+                    return "Vom Nutzer abgelehnt."
+                d.mkdir(parents=True)
+                GLib.idle_add(self._append_sys, f"📁 Ordner angelegt: {kurz(d)}")
+                return f"Ordner {d} angelegt"
+
+            if aktion == "verschiebe":
+                plan, fehler = self._plane_verschiebungen(args.get("verschiebungen"))
+                if not plan:
+                    return "Nichts verschoben. Fehler: " + "; ".join(fehler or ["leer"])
+                zeilen = [f"{kurz(q)}  →  {kurz(z)}" for q, z in plan]
+                text = "\n".join(zeilen[:15])
+                if len(zeilen) > 15:
+                    text += f"\n… und {len(zeilen) - 15} weitere"
+                if fehler:
+                    text += f"\n\nÜbersprungen ({len(fehler)}): " + "; ".join(fehler[:5])
+                if mode != "auto" and not self._ask_maus(
+                        text, f"{len(plan)} Datei(en) verschieben?"):
+                    GLib.idle_add(self._append_sys,
+                                  f"📁 Nicht freigegeben: {len(plan)} Verschiebungen")
+                    return "Vom Nutzer abgelehnt. Frage nach, was anders sein soll."
+                ok, fehlgeschlagen = [], []
+                for q, z in plan:
+                    try:
+                        z.parent.mkdir(parents=True, exist_ok=True)
+                        if z.exists():            # inzwischen belegt
+                            z = self._freier_name(z)
+                        shutil.move(str(q), str(z))
+                        ok.append(f"{kurz(q)} -> {kurz(z)}")
+                    except (OSError, shutil.Error, ValueError) as e:
+                        fehlgeschlagen.append(f"{kurz(q)}: {e}")
+                GLib.idle_add(self._append_sys,
+                              f"📁 {len(ok)} verschoben"
+                              + (f", {len(fehlgeschlagen)} fehlgeschlagen" if fehlgeschlagen else "")
+                              + (f", {len(fehler)} übersprungen" if fehler else ""))
+                antwort = f"{len(ok)} verschoben:\n" + "\n".join(ok[:100])
+                if fehlgeschlagen or fehler:
+                    antwort += "\nNicht verschoben:\n" + "\n".join(fehlgeschlagen + fehler)
+                return antwort
+
+            return "Fehler: unbekannte Aktion. Erlaubt: liste, ordner, verschiebe"
+        except (ValueError, OSError) as e:
+            GLib.idle_add(self._append_sys, f"📁 Abgelehnt: {e}")
+            return f"Fehler: {e}"
 
     @staticmethod
     def _maus_cmd(a):

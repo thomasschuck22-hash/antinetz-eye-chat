@@ -7,6 +7,17 @@ Versionen werden fortlaufend gezählt (1.0, 1.1, 1.2 …). Jede Version ist als 
 git checkout v1.2
 ```
 
+## 1.4 – 2026-12-23
+
+- Datei-Werkzeug im Chat (Schalter „Dateien“): Ordner auflisten, Ordner anlegen, Dateien
+  verschieben – nur im eigenen Home-Ordner, keine versteckten Ordner (z. B. `~/.ssh`),
+  kein Löschen, nie überschreiben (Namenszusatz „(2)“), ein Freigabe-Dialog für alle
+  Verschiebungen einer Aufgabe
+- Benutzerordner (Bilder, Dokumente …) aus `user-dirs.dirs` werden der Anfrage angehängt
+- Ersatzweg für Werkzeugaufrufe: bleibt die Antwort leer, beschreibt Eye Chat die Werkzeuge
+  im Text und liest `<tool_call>`-Blöcke selbst aus (manche Ollama-Versionen verschlucken
+  gültige Aufrufe von qwen3)
+
 ## 1.3 – 2026-12-22
 
 - Maussteuerung im Chat: Werkzeug `maus` (xdotool) bei eingeschaltetem „Maus“-Schalter,

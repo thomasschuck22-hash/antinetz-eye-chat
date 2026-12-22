@@ -32,6 +32,11 @@ Lizenz: [MIT](LICENSE) – kostenlos nutzbar, veränderbar und weitergebbar.
   **„Freigabe“** fragt Eye Chat vor jeder Aktion nach, im Modus „Autonom“ nicht, im Modus
   „Nur Chat“ ist das Werkzeug aus. Die aktuellen Bildschirmmaße (`xrandr`) werden der
   Anfrage angehängt, damit das Modell keine Koordinaten rät. Jede Aktion steht im Panel.
+- **Dateien ordnen im Chat**: Ist der Schalter **„Dateien“** an, kann das Modell über „Senden“
+  Ordner auflisten, Ordner anlegen und Dateien verschieben, z. B. „sortiere meinen
+  Download-Ordner in Bilder, Dokumente …“. Erlaubt ist nur der eigene Home-Ordner ohne
+  versteckte Ordner; gelöscht oder überschrieben wird nie. Im Modus „Freigabe“ zeigt ein
+  Dialog alle geplanten Verschiebungen auf einmal.
 - **Verbindungswächter**: Eye Chat prüft den Host alle 5 Sekunden und meldet im Panel,
   wenn die Verbindung abbricht (z. B. Colab-Laufzeit beendet) und wann sie wiederkommt.
   Chat-Anfragen halten das Modell 30 Minuten im Speicher (`keep_alive`).
@@ -125,7 +130,7 @@ werden als `https://` behandelt; für einen unverschlüsselten Host `http://` mi
 - **Colab trennt trotzdem:** Die Abfragen alle 5 Sekunden laufen über den Tunnel zum
   Ollama-Server, zählen für Colab aber nicht als Aktivität im Notebook. Gegen das
   Trennen bei Inaktivität helfen sie daher nicht; Eye Chat meldet den Abbruch nur.
-- **Maussteuerung braucht ein werkzeugfähiges Modell:** getestet mit `qwen3:8b` und
+- **Werkzeuge (Maus, Dateien) brauchen ein werkzeugfähiges Modell:** getestet mit `qwen3:8b` und
   `qwen2.5:7b`. Mistral ruft das Werkzeug nicht auf. Bei qwen3 schaltet Eye Chat den
   Denkmodus für diese Anfragen ab (`think: false`), sonst bleibt die Antwort leer.
 - **Agent-Punkt:** Der grüne Punkt „Agent“ zeigt nur, dass irgendwo ein Goose-Prozess
@@ -164,9 +169,13 @@ werden als `https://` behandelt; für einen unverschlüsselten Host `http://` mi
 - **Maus ließ sich nicht steuern:** „Senden“ war reiner Chat ohne Werkzeuge. Jetzt bekommt
   das Modell bei eingeschaltetem „Maus“-Schalter das Werkzeug `maus`, mit Freigabe-Dialog.
 
+- **Chat konnte keine Dateien ordnen:** Neues Datei-Werkzeug (Version 1.4).
+- **Leere Antworten bei Werkzeug-Anfragen:** Ollama 0.40 verschluckt teils gültige
+  Werkzeugaufrufe von qwen3; Eye Chat weicht dann auf Aufrufe im Text aus.
+
 ## Versionen
 
-Aktuelle Version: **1.3**. Alle Versionen mit ihren Änderungen stehen in
+Aktuelle Version: **1.4**. Alle Versionen mit ihren Änderungen stehen in
 [CHANGELOG.md](CHANGELOG.md); jede ist als Git-Tag und GitHub-Release erhalten.
 
 ## Lizenz
