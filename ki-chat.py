@@ -10,6 +10,7 @@ import json
 import math
 import os
 import re
+import shlex
 import shutil
 import signal
 import subprocess
@@ -323,6 +324,7 @@ class EyeChat(Gtk.Window):
         self.voice_file = None
         self.voice_busy = False
         self._status_busy = False
+        self._host_ok = None
 
         self._apply_css()
         self._build_ui()
@@ -515,6 +517,9 @@ class EyeChat(Gtk.Window):
             name.get_style_context().add_class("eye-label")
             box.pack_start(name, False, False, 0)
             box.pack_start(lbl, False, False, 0)
+            box.set_tooltip_text(
+                "Ollama-Server des gewählten Hosts erreichbar" if text == "Ollama"
+                else "Goose-Agent läuft (Aufgaben mit „🤖 Agent“ übergeben)")
             hbox.pack_start(box, False, False, 0)
 
         return hbox
@@ -717,6 +722,15 @@ class EyeChat(Gtk.Window):
         btn_send.get_style_context().add_class("eye-btn")
         btn_send.connect("clicked", self._on_send)
         hbox.pack_start(btn_send, False, False, 0)
+
+        btn_agent = Gtk.Button(label="🤖 Agent")
+        btn_agent.get_style_context().add_class("eye-btn-flat")
+        btn_agent.set_tooltip_text(
+            "Aufgabe an den Agenten (Goose) übergeben: er führt Befehle aus, "
+            "z. B. Ordner aufräumen. Läuft in einem eigenen Terminalfenster, "
+            "dort gibst du jeden Befehl frei.")
+        btn_agent.connect("clicked", self._on_agent)
+        hbox.pack_start(btn_agent, False, False, 0)
 
         self.btn_voice = Gtk.Button(label="🎙")
         self.btn_voice.set_tooltip_text(
@@ -962,6 +976,74 @@ class EyeChat(Gtk.Window):
         ctx2.add_class("status-on" if gok else "status-off")
         return True
 
+    # ── Agent (Goose) ausfuehren ──
+    @staticmethod
+    def _goose_mode(s):
+        """Goose-Modus aus den Einstellungen; Schalter koennen ihn nur
+        einschraenken (Terminal aus -> chat, Shell aus -> approve)."""
+        mode = s.get("goose_mode", "approve")
+        if not s.get("terminal_erlaubt", True):
+            return "chat"
+        if not s.get("shell_rechte", True) and mode in ("auto", "smart_approve"):
+            return "approve"
+        return mode
+
+    def _agent_system_text(self):
+        """Feste Regeln zusaetzlich an Goose geben (Goose nutzt einen eigenen
+        System-Prompt, das Modelfile-SYSTEM greift dort nicht sicher)."""
+        parts = []
+        for f in (REGELN, SYS / "ethik.txt", SCOPE):
+            if f.exists():
+                parts.append(f.read_text().strip())
+        if WERKZEUGE.exists():
+            parts.append(f"Werkzeugliste mit Grenzen (bei Bedarf lesen): {WERKZEUGE}")
+        return "\n\n".join(parts)
+
+    def _on_agent(self, *args):
+        text = self.entry.get_text().strip()
+        if not text:
+            self._append_sys("Agent: bitte zuerst eine Aufgabe ins Eingabefeld schreiben.")
+            return
+        goose = shutil.which("goose") or str(Path.home() / ".local/bin/goose")
+        term = shutil.which("x-terminal-emulator")
+        if not Path(goose).is_file():
+            self._append_sys("Agent: 'goose' nicht gefunden – Goose ist nicht installiert.")
+            return
+        if not term:
+            self._append_sys("Agent: kein Terminalprogramm (x-terminal-emulator) gefunden.")
+            return
+        s = load_settings()
+        mode = self._goose_mode(s)
+        if mode == "chat":
+            self._append_sys("Agent: Terminal ist in den Einstellungen gesperrt "
+                             "(Modus 'Nur Chat') – Goose würde keine Befehle ausführen.")
+        workdir = BASE / "workspace"
+        if not workdir.is_dir():
+            workdir = Path.home()
+        # Startskript in eine private Temp-Datei: kein Quoting-Risiko mit dem Terminal
+        fd, script = tempfile.mkstemp(prefix="ki-eye-agent-", suffix=".sh")
+        with os.fdopen(fd, "w") as f:
+            f.write("#!/bin/sh\n")
+            f.write(f"cd {shlex.quote(str(workdir))}\n")
+            f.write(f"export GOOSE_MODE={shlex.quote(mode)}\n")
+            f.write(f"export OLLAMA_HOST={shlex.quote(self._get_active_host())}\n")
+            f.write(f"rm -f {shlex.quote(script)}\n")
+            f.write("echo " + shlex.quote(f"AnTiNeTz Agent – Modus: {mode}") + "\n")
+            f.write(f"{shlex.quote(goose)} run -s -t {shlex.quote(text)} "
+                    f"--system {shlex.quote(self._agent_system_text())}\n")
+            f.write("echo; echo 'Agent beendet – Fenster mit Enter schließen.'; read _\n")
+        os.chmod(script, 0o700)
+        try:
+            subprocess.Popen([term, "-e", script], start_new_session=True,
+                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        except OSError as e:
+            self._append_sys(f"Agent konnte nicht gestartet werden: {e}")
+            return
+        self.entry.set_text("")
+        self._append_user(text)
+        self._append_sys(f"An den Agenten übergeben (Goose, Modus '{mode}'). "
+                         "Befehle im Terminalfenster freigeben.")
+
     def _status_worker(self, host):
         ok = ollama_ok(host)
         models = get_models(host) if ok else []
@@ -970,8 +1052,20 @@ class EyeChat(Gtk.Window):
     def _apply_status(self, host, ok, models):
         self._status_busy = False
         if host != self._get_active_host():
+            self._host_ok = None
             return False          # Host wurde inzwischen gewechselt
         self._set_ollama_status(ok)
+        # Verbindungswaechter: Abbruch/Wiederkehr des Tunnels melden
+        prev, self._host_ok = self._host_ok, ok
+        if prev is True and not ok:
+            self._lost_at = datetime.now().strftime("%H:%M")
+            self._append_sys(
+                f"⚠ Verbindung zu {self._host_label()} verloren ({self._lost_at}). "
+                "Colab-Laufzeit beendet oder neue Tunnel-URL? Eye Chat prüft "
+                "weiter alle 5 s.")
+        elif prev is False and ok:
+            self._append_sys(f"✔ {self._host_label()} wieder erreichbar "
+                             f"(weg seit {getattr(self, '_lost_at', '?')}).")
         if ok and models:
             self._sync_model_list(models)
         return False
@@ -1059,6 +1153,8 @@ class EyeChat(Gtk.Window):
                 "model": model,
                 "messages": self.chat_history[-20:],
                 "stream": True,
+                # Modell 30 min im (GPU-)Speicher halten statt 5 min Standard
+                "keep_alive": "30m",
                 "options": {
                     "temperature": float(
                         self.cmb_temp.get_active_text() or "0.2"),

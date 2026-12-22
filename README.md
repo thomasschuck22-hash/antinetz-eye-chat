@@ -20,6 +20,15 @@ Lizenz: [MIT](LICENSE) – kostenlos nutzbar, veränderbar und weitergebbar.
 - **„✔ Anwenden“** speichert die Einstellungen, gleicht das Modell mit der Modellliste
   des aktiven Hosts ab und erzeugt dort das Agenten-Modell `ki-agent` (siehe unten)
 - **„🖨 Drucken“**: Chatverlauf als HTML-Druckansicht im Standardbrowser
+- **„🤖 Agent“**: übergibt den Text im Eingabefeld als Aufgabe an den Agenten
+  [Goose](https://github.com/block/goose) (`goose run`). Goose läuft in einem eigenen
+  Terminalfenster (`x-terminal-emulator`), führt dort Befehle aus und fragt im Modus
+  „Freigabe“ vor jedem Befehl nach. Mitgegeben werden der aktive Host sowie
+  `regeln.txt`, `ethik.txt` und `scope.txt` als zusätzliche Systemanweisung.
+  „Senden“ dagegen ist reiner Chat: das Modell antwortet nur, es führt nichts aus.
+- **Verbindungswächter**: Eye Chat prüft den Host alle 5 Sekunden und meldet im Panel,
+  wenn die Verbindung abbricht (z. B. Colab-Laufzeit beendet) und wann sie wiederkommt.
+  Chat-Anfragen halten das Modell 30 Minuten im Speicher (`keep_alive`).
 - Optional: Spracheingabe (whisper.cpp, lokal), Antworten vorlesen (Speech Dispatcher),
   Bildschirmaufnahme (recordmydesktop)
 
@@ -107,6 +116,11 @@ werden als `https://` behandelt; für einen unverschlüsselten Host `http://` mi
   `~/.config/goose/config.yaml`. Eye Chat ändert diese Datei **nicht**. Nach einem
   Wechsel der Tunnel-URL dort ggf. von Hand anpassen, sonst spricht Goose weiter mit der
   alten Adresse.
+- **Colab trennt trotzdem:** Die Abfragen alle 5 Sekunden laufen über den Tunnel zum
+  Ollama-Server, zählen für Colab aber nicht als Aktivität im Notebook. Gegen das
+  Trennen bei Inaktivität helfen sie daher nicht; Eye Chat meldet den Abbruch nur.
+- **Agent-Punkt:** Der grüne Punkt „Agent“ zeigt nur, dass irgendwo ein Goose-Prozess
+  läuft, nicht, dass Eye Chat mit ihm verbunden ist.
 - Kostenlose `trycloudflare.com`-Adressen ändern sich bei jedem Tunnel-Neustart und
   müssen dann neu eingetragen werden.
 - Nur X11 (Fensterform und Verschieben über den Fenstermanager).
@@ -133,6 +147,10 @@ werden als `https://` behandelt; für einen unverschlüsselten Host `http://` mi
   Server (z. B. `ollama pull` in Colab), fehlten sie im Auswahlfeld. Jetzt gleicht Eye Chat die
   Liste alle 5 Sekunden im Hintergrund ab, ohne die GUI zu blockieren, behält die Auswahl und
   meldet neue Modelle im Panel.
+
+- **Chat führte keine Aufgaben aus:** „Senden“ schickt Text nur an Ollama; Befehle wie
+  „räum meinen Download-Ordner auf“ wurden beantwortet, aber nicht ausgeführt. Neuer Knopf
+  **„🤖 Agent“** übergibt die Aufgabe an Goose, der sie mit Freigabe im Terminal ausführt.
 
 ## Lizenz
 
