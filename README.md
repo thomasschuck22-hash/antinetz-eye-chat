@@ -1,0 +1,134 @@
+# AnTiNeTz Eye Chat
+
+Ein augenförmiges, rahmenloses GTK3-Chatfenster für lokale und entfernte
+[Ollama](https://ollama.com)-Modelle – im Schwarz-Rot-Design, mit Streaming-Antworten,
+Spracheingabe, Vorlesen, Bildschirmaufnahme und Druckansicht.
+
+Autor: **Thomas Fischer AnTiNeTz in cooperation mit Claude Desktop**
+Lizenz: [MIT](LICENSE) – kostenlos nutzbar, veränderbar und weitergebbar.
+
+## Funktionen
+
+- Fenster in Augenform (Cairo, transparenter Hintergrund, Fensterform per Shape-Maske)
+- **Griffleiste** (0,5 cm) oben am Auge und Kopfbereich zum Verschieben,
+  **„_“** minimiert, **„✕“** schließt
+- **Ausgabe-Panel unter dem Auge**: Chatverlauf und Meldungen; ein-/ausrollbar,
+  eingerollt zeigt die Leiste **„● neu“**, sobald neue Ausgabe da ist
+- Chat mit Ollama (`/api/chat`, Streaming), Auswahl von Modell, Temperatur und Kontextgröße
+- Drei Modellquellen: **Lokal** (`127.0.0.1:11434`), **Colab GPU** (Tunnel-URL) und
+  **Cloudflare Tunnel** (z. B. `cloudflared tunnel --url http://localhost:11434`)
+- **„✔ Anwenden“** speichert die Einstellungen, gleicht das Modell mit der Modellliste
+  des aktiven Hosts ab und erzeugt dort das Agenten-Modell `ki-agent` (siehe unten)
+- **„🖨 Drucken“**: Chatverlauf als HTML-Druckansicht im Standardbrowser
+- Optional: Spracheingabe (whisper.cpp, lokal), Antworten vorlesen (Speech Dispatcher),
+  Bildschirmaufnahme (recordmydesktop)
+
+## Abhängigkeiten
+
+Pflicht:
+
+- Linux mit **X11** und einem Compositing-Fenstermanager (für Transparenz und Augenform;
+  unter Wayland wird die Fensterform nicht unterstützt)
+- Python ≥ 3.9 mit **PyGObject** und **pycairo**, **GTK 3**
+- **Ollama** – lokal oder über einen Tunnel erreichbar; die `ollama`-CLI wird für
+  „Anwenden“ (Agenten-Modell erzeugen) benötigt
+
+Optional:
+
+| Funktion | Programm | Debian/Kali-Paket |
+|---|---|---|
+| Spracheingabe | `whisper-cli` (whisper.cpp) + GGML-Modelldatei | whisper.cpp selbst bauen |
+| Mikrofonaufnahme | `pw-record` | `pipewire-bin` |
+| Antwort vorlesen | `spd-say` | `speech-dispatcher` |
+| Bildschirmaufnahme | `recordmydesktop` | `recordmydesktop` |
+| Druckansicht / Aufnahme öffnen | `xdg-open` | `xdg-utils` |
+
+## Installation
+
+```bash
+sudo apt install python3 python3-gi python3-gi-cairo python3-cairo gir1.2-gtk-3.0 xdg-utils
+```
+
+```bash
+git clone https://github.com/<BENUTZER>/antinetz-eye-chat.git ~/antinetz-eye-chat
+```
+
+```bash
+python3 ~/antinetz-eye-chat/ki-chat.py
+```
+
+Startmenü-Eintrag (Pfad in der Vorlage ersetzen):
+
+```bash
+sed "s|PFAD_ZU|$HOME/antinetz-eye-chat|" ~/antinetz-eye-chat/antinetz-eye-chat.desktop > ~/.local/share/applications/antinetz-eye-chat.desktop
+```
+
+## Konfiguration
+
+Alle Dateien liegen standardmäßig **neben `ki-chat.py`**; Aufnahmen landen im Ordner
+`aufnahmen/` eine Ebene darüber. Beides lässt sich per Umgebungsvariable umstellen:
+
+| Variable | Bedeutung | Standard |
+|---|---|---|
+| `ANTINETZ_EYE_DIR` | Ordner mit `einstellungen.json`, `Modelfile`, `regeln.txt` … | Ordner des Skripts |
+| `ANTINETZ_EYE_BASE` | Basisordner, darin `aufnahmen/` | übergeordneter Ordner |
+
+```bash
+ANTINETZ_EYE_DIR=~/.config/antinetz-eye-chat python3 ki-chat.py
+```
+
+`einstellungen.json` wird beim ersten „Anwenden“ angelegt. Wichtige Schlüssel:
+`ollama_host`, `host_type` (`local`/`colab`/`cloudflare`), `colab_url`, `cloudflare_url`,
+`base_model`, `temperature`, `num_ctx`, `goose_mode`, `panel_open`,
+`speech_model_path` (GGML-Datei für whisper.cpp), `aufnahme_pfad` (zusätzlicher
+Suchordner für „▶ Letzte“, Standard `~/Videos`).
+
+Für das Agenten-Modell werden – falls vorhanden – `regeln.txt`, `scope.txt` und
+`werkzeuge.txt` aus demselben Ordner in den `SYSTEM`-Prompt des `Modelfile` übernommen.
+Der Knopf „⚙ Einstellungen“ startet ein optionales, separates Programm
+`ki-einstellungen.py` im selben Ordner; es ist nicht Teil dieses Repos.
+
+> **Achtung:** „✔ Anwenden“ führt `ollama create ki-agent` auf dem **aktiven Host** aus und
+> überschreibt dort ein vorhandenes Modell namens `ki-agent`.
+
+Diese Dateien sind per `.gitignore` ausgeschlossen, weil sie persönliche Daten
+(z. B. Tunnel-URLs) enthalten können: `einstellungen.json`, `Modelfile`, `regeln.txt`,
+`scope.txt`, `werkzeuge.txt`, `aufnahmen/`.
+
+### Tunnel-URL eintragen
+
+Host-Auswahl auf „Colab GPU“ oder „Cloudflare Tunnel“ stellen, URL eintragen und
+**Enter** drücken – die Modellliste wird sofort vom Tunnel geladen. URLs ohne Schema
+werden als `https://` behandelt; für einen unverschlüsselten Host `http://` mit angeben.
+
+## Bekannte Einschränkungen
+
+- **Goose nutzt einen eigenen Host:** Der Agent (Goose) liest `OLLAMA_HOST` aus
+  `~/.config/goose/config.yaml`. Eye Chat ändert diese Datei **nicht**. Nach einem
+  Wechsel der Tunnel-URL dort ggf. von Hand anpassen, sonst spricht Goose weiter mit der
+  alten Adresse.
+- Kostenlose `trycloudflare.com`-Adressen ändern sich bei jedem Tunnel-Neustart und
+  müssen dann neu eingetragen werden.
+- Nur X11 (Fensterform und Verschieben über den Fenstermanager).
+- „Drucken“ erzeugt eine HTML-Datei in `/tmp` und öffnet sie im Browser; gedruckt wird
+  dort über den Knopf oder `Strg+P` (kein direkter GTK-Druckdialog).
+- Die Druckansicht nennt als „Quelle“ den Host, der beim Drucken gewählt ist.
+
+## Bereits behobene Fehler
+
+- **Modell nach Quellwechsel nicht angeglichen:** Nach einem Wechsel der Modellquelle blieb
+  bei „Anwenden“ das alte Modell gespeichert, auch wenn der neue Host es nicht hatte.
+  Jetzt wird die Modellliste des aktiven Hosts geladen, das gewählte Modell geprüft und
+  bei Bedarf ein vorhandenes Modell übernommen (mit Hinweis im Panel).
+- **Chat im Auge zu eng:** Der Chatverlauf hatte in der Augenform kaum Platz. Er liegt jetzt
+  in einem ein-/ausrollbaren **Panel unter dem Auge**.
+- **Fehlendes Minimieren:** Neuer Knopf **„_“** im Kopfbereich.
+- **Fenster schwer verschiebbar:** Neue **Griffleiste** (0,5 cm) oben am Auge.
+- **Falsches Startmodell:** War das gespeicherte Modell auf dem Host nicht vorhanden, wurde
+  beim Start das alphabetisch erste Modell (z. B. `ki-agent`) gewählt, die Meldung nannte
+  aber das gespeicherte. Jetzt gilt dieselbe Auswahl-Logik wie beim Host-Wechsel, und das
+  Panel meldet die Abweichung. Ist der Host offline, bleibt das gespeicherte Modell stehen.
+
+## Lizenz
+
+MIT – siehe [LICENSE](LICENSE). Copyright © 2026 Thomas Fischer AnTiNeTz.

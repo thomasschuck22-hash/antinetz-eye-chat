@@ -1,0 +1,18 @@
+# Persoenliche Einstellungen und Laufzeitdaten – nie committen
+einstellungen.json
+Modelfile
+scope.txt
+regeln.txt
+werkzeuge.txt
+aufnahmen/
+kontrollprotokoll/
+*.ogv
+*.wav
+*.html
+
+# Python / Sicherungen
+__pycache__/
+*.pyc
+*.bak
+*.bak[0-9]*
+*~

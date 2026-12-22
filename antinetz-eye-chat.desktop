@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=AnTiNeTz Eye Chat
+Comment=Augenfoermiges Chat-Fenster fuer Ollama-Modelle
+# PFAD_ZU anpassen (siehe README, Abschnitt Installation)
+Exec=python3 PFAD_ZU/ki-chat.py
+Icon=utilities-terminal
+Terminal=false
+Type=Application
+Categories=Utility;Network;
