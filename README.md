@@ -164,6 +164,11 @@ werden als `https://` behandelt; für einen unverschlüsselten Host `http://` mi
 - **Maus ließ sich nicht steuern:** „Senden“ war reiner Chat ohne Werkzeuge. Jetzt bekommt
   das Modell bei eingeschaltetem „Maus“-Schalter das Werkzeug `maus`, mit Freigabe-Dialog.
 
+## Versionen
+
+Aktuelle Version: **1.3**. Alle Versionen mit ihren Änderungen stehen in
+[CHANGELOG.md](CHANGELOG.md); jede ist als Git-Tag und GitHub-Release erhalten.
+
 ## Lizenz
 
 MIT – siehe [LICENSE](LICENSE). Copyright © 2026 Thomas Fischer AnTiNeTz.

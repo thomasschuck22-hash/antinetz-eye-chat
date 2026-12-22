@@ -83,6 +83,9 @@ HOST_TYPES = (("local", "Lokal"), ("colab", "Colab GPU"),
               ("cloudflare", "Cloudflare Tunnel"))
 AGENT_MODEL = "ki-agent"
 # Manche Tunnel (Cloudflare) weisen den Standard-User-Agent von urllib ab
+# Versionsnummer: fortlaufend 1.0, 1.1, 1.2 ... (siehe CHANGELOG.md)
+VERSION = "1.3"
+
 HTTP_HEADERS = {"User-Agent": "Mozilla/5.0 (AnTiNeTz Eye Chat)"}
 REC_DIR = BASE / "aufnahmen"
 # Zusaetzlicher Suchordner fuer "▶ Letzte": Einstellung "aufnahme_pfad"
@@ -734,7 +737,7 @@ class EyeChat(Gtk.Window):
 
         saved = self.settings.get("base_model", "?")
         active = getattr(self, "_start_model", None) or saved
-        self._append_sys("AnTiNeTz Eye Chat bereit. Modell: " + active)
+        self._append_sys(f"AnTiNeTz Eye Chat {VERSION} bereit. Modell: " + active)
         if active != saved:
             self._append_sys(
                 f"Gespeichertes Modell '{saved}' gibt es auf dem Host nicht – "
