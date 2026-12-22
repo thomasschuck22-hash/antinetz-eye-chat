@@ -26,6 +26,12 @@ Lizenz: [MIT](LICENSE) – kostenlos nutzbar, veränderbar und weitergebbar.
   „Freigabe“ vor jedem Befehl nach. Mitgegeben werden der aktive Host sowie
   `regeln.txt`, `ethik.txt` und `scope.txt` als zusätzliche Systemanweisung.
   „Senden“ dagegen ist reiner Chat: das Modell antwortet nur, es führt nichts aus.
+- **Maussteuerung im Chat**: Ist der Schalter **„Maus“** an, darf das Modell über
+  „Senden“ Maus und Tastatur steuern (Ollama-Werkzeug `maus`, ausgeführt mit `xdotool`:
+  bewegen, klicken, tippen, Tasten, scrollen, Fenster fokussieren). Im Modus
+  **„Freigabe“** fragt Eye Chat vor jeder Aktion nach, im Modus „Autonom“ nicht, im Modus
+  „Nur Chat“ ist das Werkzeug aus. Die aktuellen Bildschirmmaße (`xrandr`) werden der
+  Anfrage angehängt, damit das Modell keine Koordinaten rät. Jede Aktion steht im Panel.
 - **Verbindungswächter**: Eye Chat prüft den Host alle 5 Sekunden und meldet im Panel,
   wenn die Verbindung abbricht (z. B. Colab-Laufzeit beendet) und wann sie wiederkommt.
   Chat-Anfragen halten das Modell 30 Minuten im Speicher (`keep_alive`).
@@ -59,7 +65,7 @@ sudo apt install python3 python3-gi python3-gi-cairo python3-cairo gir1.2-gtk-3.
 ```
 
 ```bash
-git clone https://github.com/thomasschuck22-hash/antinetz-eye-chat.git ~/antinetz-eye-chat
+git clone https://github.com/<BENUTZER>/antinetz-eye-chat.git ~/antinetz-eye-chat
 ```
 
 ```bash
@@ -119,6 +125,9 @@ werden als `https://` behandelt; für einen unverschlüsselten Host `http://` mi
 - **Colab trennt trotzdem:** Die Abfragen alle 5 Sekunden laufen über den Tunnel zum
   Ollama-Server, zählen für Colab aber nicht als Aktivität im Notebook. Gegen das
   Trennen bei Inaktivität helfen sie daher nicht; Eye Chat meldet den Abbruch nur.
+- **Maussteuerung braucht ein werkzeugfähiges Modell:** getestet mit `qwen3:8b` und
+  `qwen2.5:7b`. Mistral ruft das Werkzeug nicht auf. Bei qwen3 schaltet Eye Chat den
+  Denkmodus für diese Anfragen ab (`think: false`), sonst bleibt die Antwort leer.
 - **Agent-Punkt:** Der grüne Punkt „Agent“ zeigt nur, dass irgendwo ein Goose-Prozess
   läuft, nicht, dass Eye Chat mit ihm verbunden ist.
 - Kostenlose `trycloudflare.com`-Adressen ändern sich bei jedem Tunnel-Neustart und
@@ -151,6 +160,9 @@ werden als `https://` behandelt; für einen unverschlüsselten Host `http://` mi
 - **Chat führte keine Aufgaben aus:** „Senden“ schickt Text nur an Ollama; Befehle wie
   „räum meinen Download-Ordner auf“ wurden beantwortet, aber nicht ausgeführt. Neuer Knopf
   **„🤖 Agent“** übergibt die Aufgabe an Goose, der sie mit Freigabe im Terminal ausführt.
+
+- **Maus ließ sich nicht steuern:** „Senden“ war reiner Chat ohne Werkzeuge. Jetzt bekommt
+  das Modell bei eingeschaltetem „Maus“-Schalter das Werkzeug `maus`, mit Freigabe-Dialog.
 
 ## Lizenz
 

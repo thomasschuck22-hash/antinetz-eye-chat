@@ -43,6 +43,41 @@ MODELFILE = SYS / "Modelfile"
 REGELN = SYS / "regeln.txt"
 WERKZEUGE = SYS / "werkzeuge.txt"
 OLLAMA_DEFAULT = "http://127.0.0.1:11434"
+
+# ── Maussteuerung als Werkzeug fuer den Chat (Ollama tool calling) ──
+MAUS_AKTIONEN = ("move", "click", "rightclick", "doubleclick", "type", "key",
+                 "scroll", "getpos", "getscreen", "windowlist", "windowfocus",
+                 "wait")
+MAUS_TOOL = {
+    "type": "function",
+    "function": {
+        "name": "maus",
+        "description": (
+            "Steuert Maus und Tastatur auf dem Desktop des Nutzers (xdotool). "
+            "Nutze es, wenn der Nutzer dich bittet, etwas am Bildschirm zu tun. "
+            "Ermittle Koordinaten vorher mit getscreen, getpos oder windowlist; "
+            "rate keine Positionen. Eine Aktion pro Aufruf. Aktionen: "
+            "move/click/rightclick/doubleclick (x, y; bei Klicks optional), "
+            "type (text), key (text, z. B. 'Return' oder 'ctrl+c'), "
+            "scroll (richtung up/down, schritte), getpos, getscreen, "
+            "windowlist, windowfocus (titel), wait (sekunden, max. 10)."),
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "aktion": {"type": "string", "enum": list(MAUS_AKTIONEN)},
+                "x": {"type": "integer"},
+                "y": {"type": "integer"},
+                "text": {"type": "string"},
+                "richtung": {"type": "string", "enum": ["up", "down"]},
+                "schritte": {"type": "integer"},
+                "titel": {"type": "string"},
+                "sekunden": {"type": "number"},
+            },
+            "required": ["aktion"],
+        },
+    },
+}
+MAUS_MAX_SCHRITTE = 15     # Werkzeug-Runden pro Nachricht
 # Modellquellen: Lokal, Colab-Tunnel, Cloudflare-Tunnel (Anzeigename)
 HOST_TYPES = (("local", "Lokal"), ("colab", "Colab GPU"),
               ("cloudflare", "Cloudflare Tunnel"))
@@ -1142,58 +1177,255 @@ class EyeChat(Gtk.Window):
         self.queue_draw()
         self._append_ai_start()
 
+        mode = self.cmb_mode.get_active_id() or "approve"
+        maus = (self.switches["maussteuerung_enabled"].get_active()
+                and mode != "chat" and shutil.which("xdotool") is not None)
         threading.Thread(
             target=self._stream_response,
-            args=(model, self._get_active_host()), daemon=True
+            args=(model, self._get_active_host(), maus, mode), daemon=True
         ).start()
 
-    def _stream_response(self, model, host):
+    def _stream_response(self, model, host, maus=False, mode="approve"):
         try:
-            payload = json.dumps({
-                "model": model,
-                "messages": self.chat_history[-20:],
-                "stream": True,
-                # Modell 30 min im (GPU-)Speicher halten statt 5 min Standard
-                "keep_alive": "30m",
-                "options": {
-                    "temperature": float(
-                        self.cmb_temp.get_active_text() or "0.2"),
-                    "num_ctx": int(
-                        self.cmb_ctx.get_active_text() or "16384"),
-                }
-            }).encode()
-
-            req = urllib.request.Request(
-                f"{host}/api/chat",
-                data=payload,
-                headers={"Content-Type": "application/json", **HTTP_HEADERS},
-            )
-            full_response = []
-
-            with urllib.request.urlopen(req, timeout=180) as resp:
-                for line in resp:
-                    if not line.strip():
-                        continue
-                    try:
-                        chunk = json.loads(line)
-                    except json.JSONDecodeError:
-                        continue
-                    msg = chunk.get("message", {})
-                    content = msg.get("content", "")
-                    if content:
-                        full_response.append(content)
-                        GLib.idle_add(self._append_ai_chunk, content)
-                    if chunk.get("done"):
-                        break
-
-            full = "".join(full_response)
-            self.chat_history.append(
-                {"role": "assistant", "content": full})
+            for _ in range(MAUS_MAX_SCHRITTE + 1):
+                full, calls = self._chat_round(model, host, maus)
+                if maus and not calls and not full.strip():
+                    full, calls = self._chat_round(model, host, maus)
+                    if not calls and not full.strip():
+                        GLib.idle_add(self._append_sys,
+                                      "Das Modell hat weder geantwortet noch die Maus "
+                                      "gesteuert. Werkzeugfähige Modelle: qwen3, qwen2.5.")
+                if not calls:
+                    break
+                self.chat_history.append(
+                    {"role": "assistant", "content": full, "tool_calls": calls})
+                for call in calls:
+                    fn = call.get("function", {})
+                    result = self._run_maus_call(fn.get("arguments") or {}, mode)
+                    self.chat_history.append(
+                        {"role": "tool", "tool_name": "maus", "content": result})
+            else:
+                GLib.idle_add(self._append_sys,
+                              "Maussteuerung: Höchstzahl an Schritten erreicht, gestoppt.")
+                full = ""
+            self.chat_history.append({"role": "assistant", "content": full})
             GLib.idle_add(self._finish_response, full)
-
         except Exception as e:
             GLib.idle_add(self._append_ai_chunk, f"\n[Fehler: {e}]")
             GLib.idle_add(self._finish_response, "")
+
+    def _chat_round(self, model, host, maus):
+        """Eine Anfrage an /api/chat (Streaming). Gibt Text und Werkzeugaufrufe zurueck."""
+        payload = json.dumps({
+            "model": model,
+            "messages": (self._maus_messages() if maus
+                         else self.chat_history[-20:]),
+            "stream": True,
+            # Modell 30 min im (GPU-)Speicher halten statt 5 min Standard
+            "keep_alive": "30m",
+            "options": {
+                "temperature": float(
+                    self.cmb_temp.get_active_text() or "0.2"),
+                "num_ctx": int(
+                    self.cmb_ctx.get_active_text() or "16384"),
+            },
+            **({"tools": [MAUS_TOOL], "think": False} if maus else {}),
+        }).encode()
+
+        req = urllib.request.Request(
+            f"{host}/api/chat",
+            data=payload,
+            headers={"Content-Type": "application/json", **HTTP_HEADERS},
+        )
+        full_response = []
+        calls = []
+
+        try:
+            resp = urllib.request.urlopen(req, timeout=180)
+        except urllib.error.HTTPError as e:
+            # Modelle ohne Denkmodus lehnen "think" ab -> ohne erneut versuchen
+            if not maus or e.code != 400:
+                raise
+            data = json.loads(payload)
+            data.pop("think", None)
+            req = urllib.request.Request(
+                f"{host}/api/chat", data=json.dumps(data).encode(),
+                headers={"Content-Type": "application/json", **HTTP_HEADERS})
+            resp = urllib.request.urlopen(req, timeout=180)
+        with resp:
+            for line in resp:
+                if not line.strip():
+                    continue
+                try:
+                    chunk = json.loads(line)
+                except json.JSONDecodeError:
+                    continue
+                msg = chunk.get("message", {})
+                content = msg.get("content", "")
+                if content:
+                    full_response.append(content)
+                    GLib.idle_add(self._append_ai_chunk, content)
+                calls.extend(msg.get("tool_calls") or [])
+                if chunk.get("done"):
+                    break
+
+        return "".join(full_response), calls
+
+    # ── Maussteuerung ausfuehren ──
+    @staticmethod
+    def _screens():
+        try:
+            out = subprocess.run(["xrandr", "--query"], capture_output=True,
+                                 text=True, timeout=5).stdout
+        except (OSError, subprocess.SubprocessError):
+            return ""
+        mon = re.findall(r"^(\S+) connected (primary )?(\d+)x(\d+)\+(\d+)\+(\d+)",
+                         out, re.M)
+        parts = []
+        for name, prim, w, h, x, y in mon:
+            w, h, x, y = map(int, (w, h, x, y))
+            parts.append(f"{name}{' (Hauptbildschirm)' if prim else ''} {w}x{h} "
+                         f"bei x={x} y={y}, Mitte x={x + w // 2} y={y + h // 2}")
+        return "; ".join(parts)
+
+    def _maus_messages(self):
+        """Verlauf fuer eine Anfrage mit Maus-Werkzeug: die letzte Nutzernachricht
+        bekommt die aktuellen Bildschirmmasse angehaengt (nur fuer diese Anfrage),
+        damit das Modell Koordinaten nicht raet."""
+        msgs = [dict(m) for m in self.chat_history[-20:]]
+        screens = self._screens()
+        for m in reversed(msgs):
+            if m.get("role") == "user":
+                if screens:
+                    m["content"] = f"{m['content']}\n\n[Bildschirme: {screens}]"
+                break
+        return msgs
+
+    def _ask_maus(self, beschreibung):
+        """Freigabe-Dialog im GUI-Thread; blockiert den Arbeits-Thread bis zur Antwort."""
+        done = threading.Event()
+        answer = {"ok": False}
+
+        def show():
+            dlg = Gtk.MessageDialog(
+                transient_for=self, modal=True,
+                message_type=Gtk.MessageType.QUESTION,
+                buttons=Gtk.ButtonsType.YES_NO,
+                text="Maussteuerung freigeben?")
+            dlg.format_secondary_text(beschreibung)
+            dlg.set_keep_above(True)
+            answer["ok"] = dlg.run() == Gtk.ResponseType.YES
+            dlg.destroy()
+            done.set()
+            return False
+
+        GLib.idle_add(show)
+        done.wait()
+        return answer["ok"]
+
+    @staticmethod
+    def _maus_cmd(a):
+        """Werkzeug-Argumente in einen xdotool-Aufruf uebersetzen (ohne Shell)."""
+        aktion = str(a.get("aktion") or "").lower()
+        if not aktion and a.get("x") is not None and a.get("y") is not None:
+            aktion = a["aktion"] = "move"     # manche Modelle lassen "aktion" weg
+        if aktion not in MAUS_AKTIONEN:
+            raise ValueError(f"unbekannte Aktion '{aktion}'")
+
+        def xy(required):
+            if a.get("x") is None or a.get("y") is None:
+                if required:
+                    raise ValueError("x und y fehlen")
+                return None
+            return str(int(a["x"])), str(int(a["y"]))
+
+        if aktion == "move":
+            return [["mousemove", "--sync", *xy(True)]]
+        if aktion in ("click", "rightclick", "doubleclick"):
+            pos = xy(False)
+            pre = [["mousemove", "--sync", *pos]] if pos else []
+            if aktion == "doubleclick":
+                return pre + [["click", "--repeat", "2", "--delay", "80", "1"]]
+            return pre + [["click", "3" if aktion == "rightclick" else "1"]]
+        if aktion == "type":
+            text = str(a.get("text", ""))
+            if not text:
+                raise ValueError("text fehlt")
+            return [["type", "--clearmodifiers", "--delay", "30", text[:500]]]
+        if aktion == "key":
+            keys = str(a.get("text", "")).strip()
+            if not keys:
+                raise ValueError("text (Taste) fehlt")
+            return [["key", "--clearmodifiers", *keys.split()]]
+        if aktion == "scroll":
+            btn = "4" if str(a.get("richtung", "down")) == "up" else "5"
+            n = max(1, min(int(a.get("schritte") or 3), 20))
+            return [["click", "--repeat", str(n), "--delay", "50", btn]]
+        if aktion == "getpos":
+            return [["getmouselocation"]]
+        if aktion == "windowfocus":
+            titel = str(a.get("titel", "")).strip()
+            if not titel:
+                raise ValueError("titel fehlt")
+            return [["search", "--onlyvisible", "--name", titel,
+                     "windowactivate", "--sync", "%1"]]
+        return []   # getscreen, windowlist, wait: eigene Behandlung
+
+    def _run_maus_call(self, args, mode):
+        if isinstance(args, str):
+            try:
+                args = json.loads(args)
+            except ValueError:
+                args = {}
+        try:
+            cmds = self._maus_cmd(args)
+            aktion = str(args.get("aktion")).lower()
+            beschreibung = ", ".join(f"{k}={v}" for k, v in args.items())
+        except (ValueError, TypeError) as e:
+            beschreibung = ", ".join(f"{k}={v}" for k, v in args.items())
+            GLib.idle_add(self._append_sys, f"🖱 Abgelehnt ({beschreibung}): {e}")
+            return f"Fehler: {e}"
+        lesend = aktion in ("getpos", "getscreen", "windowlist", "wait")
+        if mode != "auto" and not lesend and not self._ask_maus(beschreibung):
+            GLib.idle_add(self._append_sys, f"🖱 Nicht freigegeben: {beschreibung}")
+            return "Vom Nutzer abgelehnt. Frage nach, was stattdessen passieren soll."
+        GLib.idle_add(self._append_sys, f"🖱 {beschreibung}")
+        try:
+            if aktion == "wait":
+                time.sleep(max(0.0, min(float(args.get("sekunden") or 1), 10.0)))
+                return "gewartet"
+            if aktion == "getscreen":
+                out = subprocess.run(["xrandr", "--query"], capture_output=True,
+                                     text=True, timeout=10).stdout
+                mon = re.findall(r"^(\S+) connected (?:primary )?(\d+x\d+\+\d+\+\d+)",
+                                 out, re.M)
+                return "; ".join(f"{n}: {g}" for n, g in mon) or "keine Monitore gefunden"
+            if aktion == "windowlist":
+                r = subprocess.run(["xdotool", "search", "--onlyvisible", "--name", "."],
+                                   capture_output=True, text=True, timeout=10)
+                lines = []
+                for wid in r.stdout.split()[:40]:
+                    name = subprocess.run(["xdotool", "getwindowname", wid],
+                                          capture_output=True, text=True,
+                                          timeout=5).stdout.strip()
+                    geo = subprocess.run(["xdotool", "getwindowgeometry", wid],
+                                         capture_output=True, text=True,
+                                         timeout=5).stdout.split("\n")[1:3]
+                    if name:
+                        lines.append(f"{name} | {' '.join(g.strip() for g in geo)}")
+                return "\n".join(lines) or "keine Fenster"
+            outs = []
+            for c in cmds:
+                r = subprocess.run(["xdotool", *c], capture_output=True,
+                                   text=True, timeout=30)
+                if r.returncode != 0:
+                    return f"Fehler: {r.stderr.strip() or 'xdotool fehlgeschlagen'}"
+                outs.append(r.stdout.strip())
+                time.sleep(0.1)
+            time.sleep(0.3)   # sichtbar fuer den Nutzer
+            return " ".join(o for o in outs if o) or "ok"
+        except (OSError, subprocess.SubprocessError, ValueError) as e:
+            return f"Fehler: {e}"
 
     def _finish_response(self, response=""):
         self._append_ai_end()
