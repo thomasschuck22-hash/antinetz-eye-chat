@@ -5,6 +5,7 @@ GTK3-Fenster in Augenform mit konzentrischen Iris-Kreisen,
 Schwarz-Rot-Theme, Ollama-Streaming-Chat und allen Agenten-Funktionen
 als Dropdown/Multiple-Choice UI.
 """
+import hashlib
 import html
 import json
 import math
@@ -159,7 +160,7 @@ HOST_TYPES = (("local", "Lokal"), ("colab", "Colab GPU"),
 AGENT_MODEL = "ki-agent"
 # Manche Tunnel (Cloudflare) weisen den Standard-User-Agent von urllib ab
 # Versionsnummer: fortlaufend 1.0, 1.1, 1.2 ... (siehe CHANGELOG.md)
-VERSION = "1.5"
+VERSION = "1.6"
 
 HTTP_HEADERS = {"User-Agent": "Mozilla/5.0 (AnTiNeTz Eye Chat)"}
 REC_DIR = BASE / "aufnahmen"
@@ -232,6 +233,70 @@ def infer_host_type(host):
     if "trycloudflare.com" in host or "cloudflare" in host:
         return "cloudflare"
     return "colab"
+
+# ── Einstellungen zusammenfuehren, Modellfaehigkeiten, Laufzeitwerte ──
+MODUS_NAMEN = {"auto": "Autonom", "approve": "Freigabe",
+               "smart_approve": "Smart", "chat": "Nur Chat"}
+
+
+def merge_settings(disk, known, neu, force=()):
+    """Nur Felder schreiben, die in DIESEM Fenster geaendert wurden.
+
+    disk:  aktueller Inhalt von einstellungen.json
+    known: Stand, den das Fenster zuletzt geladen oder gespeichert hat
+    neu:   Werte aus den Feldern des Fensters
+    force: Schluessel, die immer geschrieben werden (z. B. nach Hostwechsel)
+    Liefert (zu_speichern, fremd). fremd = Schluessel, die inzwischen
+    anderswo geaendert wurden und erhalten bleiben."""
+    out = dict(disk)
+    fremd = []
+    for key, wert in neu.items():
+        if key in force or wert != known.get(key):
+            out[key] = wert
+        elif key in disk and disk.get(key) != wert:
+            fremd.append(key)
+    return out, fremd
+
+
+def parse_capabilities(show):
+    """Faehigkeiten aus der Antwort von /api/show (thinking, tools, vision …)."""
+    caps = {str(c) for c in (show.get("capabilities") or [])}
+    th = show.get("thinking")
+    if isinstance(th, dict):
+        werte = th.get("values") or []
+        if any(v not in (False, None, "off", "none") for v in werte):
+            caps.add("thinking")
+    return caps
+
+
+def model_capabilities(host, model):
+    """Fragt Ollama, was das Modell kann. None, wenn die Abfrage scheitert."""
+    try:
+        req = urllib.request.Request(
+            f"{host.rstrip('/')}/api/show",
+            data=json.dumps({"model": model}).encode(),
+            headers={"Content-Type": "application/json", **HTTP_HEADERS})
+        with urllib.request.urlopen(req, timeout=8) as r:
+            return parse_capabilities(json.loads(r.read()))
+    except Exception:
+        return None
+
+
+def antwort_werte(chunk, num_ctx):
+    """Tempo und Kontextanteil aus der letzten Stream-Meldung (done=true)."""
+    ev = int(chunk.get("eval_count") or 0)
+    dauer = int(chunk.get("eval_duration") or 0)          # Nanosekunden
+    prompt = int(chunk.get("prompt_eval_count") or 0)
+    tps = ev / (dauer / 1e9) if dauer > 0 and ev else None
+    anteil = (prompt + ev) / num_ctx if num_ctx else None
+    return {"tokens": ev, "prompt": prompt, "tps": tps, "anteil": anteil}
+
+
+def app_id(sys_dir=None):
+    """Eindeutige Kennung je Installationsordner: ein Eye Chat pro Ordner."""
+    pfad = str(Path(sys_dir or SYS).expanduser().resolve())
+    return "de.antinetz.EyeChat.i" + hashlib.sha1(pfad.encode()).hexdigest()[:12]
+
 
 def goose_running():
     try:
@@ -365,6 +430,8 @@ CSS = b"""
 .eye-switch:checked slider { background: #ffffff; }
 
 .eye-label { color: #aaaaaa; font-size: 10px; }
+.modus-ok { color: #aaaaaa; font-size: 10px; }
+.modus-auto { color: #e63946; font-size: 10px; font-weight: bold; }
 .eye-label-dim { color: #666666; font-size: 9px; }
 .status-on { color: #2ecc71; font-weight: 700; font-size: 10px; }
 .status-off { color: #e63946; font-weight: 700; font-size: 10px; }
@@ -635,6 +702,12 @@ class EyeChat(Gtk.Window):
         self._ka_busy = False
         self._ka_last_ok = None
         self._sleep_fd = None
+        self._caps = {}              # (host, modell) -> Faehigkeiten laut Ollama
+        self._model_caps = None
+        self._denk_hinweis = False
+        self._ktx_gewarnt = False
+        self._letzte_werte = None
+        self._modus_guard = False
 
         self._apply_css()
         self._build_ui()
@@ -657,6 +730,12 @@ class EyeChat(Gtk.Window):
             GLib.timeout_add(400, lambda: self.btn_gedanken.set_active(True) and False)
         if self.settings.get("keepalive_enabled"):
             self.btn_wach.set_active(True)
+        self._update_modus_label()
+        gm = self.settings.get("goose_mode", "approve")
+        if gm != "approve":
+            self._append_sys(
+                f"⚠ Gespeicherter Modus ist „{MODUS_NAMEN.get(gm, gm)}“, nicht "
+                "„Freigabe“. Werkzeuge und Goose fragen dann nicht vor jeder Aktion.")
 
     # ── CSS ──
     def _apply_css(self):
@@ -857,7 +936,97 @@ class EyeChat(Gtk.Window):
         self.btn_wach.connect("toggled", self._on_wach_toggled)
         hbox.pack_start(self.btn_wach, False, False, 0)
 
+        self.lbl_modus = Gtk.Label()
+        self.lbl_modus.set_tooltip_text(
+            "Aktiver Modus der Chat-Werkzeuge. Mit „Anwenden“ gilt er auch für Goose.")
+        hbox.pack_start(self.lbl_modus, False, False, 0)
+
+        self.lbl_tempo = Gtk.Label(label="")
+        self.lbl_tempo.get_style_context().add_class("eye-label")
+        self.lbl_tempo.set_tooltip_text(
+            "Tempo und Kontext der letzten Antwort (laut Ollama)")
+        hbox.pack_start(self.lbl_tempo, False, False, 0)
+
         return hbox
+
+    # ── Modus: Anzeige und Rueckfrage bei „Autonom“ ──
+    def _update_modus_label(self):
+        mid = self.cmb_mode.get_active_id() or "approve"
+        ctx = self.lbl_modus.get_style_context()
+        ctx.remove_class("modus-ok")
+        ctx.remove_class("modus-auto")
+        if mid == "auto":
+            self.lbl_modus.set_text("⚠ AUTONOM")
+            ctx.add_class("modus-auto")
+        else:
+            self.lbl_modus.set_text(MODUS_NAMEN.get(mid, mid))
+            ctx.add_class("modus-ok")
+
+    def _modus_setzen(self, mid):
+        """Modus per Programm setzen, ohne Rueckfrage auszuloesen."""
+        self._modus_guard = True
+        try:
+            self.cmb_mode.set_active_id(mid)
+        finally:
+            self._modus_guard = False
+        self._modus_vorher = self.cmb_mode.get_active_id()
+        self._update_modus_label()
+
+    def _on_mode_changed(self, combo):
+        neu = combo.get_active_id()
+        if self._modus_guard or not neu or neu == self._modus_vorher:
+            self._update_modus_label()
+            return
+        if neu == "auto":
+            dlg = Gtk.MessageDialog(
+                transient_for=self, modal=True,
+                message_type=Gtk.MessageType.WARNING,
+                buttons=Gtk.ButtonsType.NONE,
+                text="Wirklich „Autonom“ einschalten?")
+            dlg.format_secondary_text(
+                "Im Modus „Autonom“ führen Maus- und Datei-Werkzeuge ihre Aktionen "
+                "ohne Rückfrage aus. Nach „Anwenden“ startet „🤖 Agent“ Goose mit "
+                "GOOSE_MODE=auto: Goose führt Befehle dann ohne Freigabe aus.")
+            dlg.add_buttons("Abbrechen", Gtk.ResponseType.CANCEL,
+                            "Autonom einschalten", Gtk.ResponseType.OK)
+            dlg.set_default_response(Gtk.ResponseType.CANCEL)
+            dlg.set_keep_above(True)
+            antwort = dlg.run()
+            dlg.destroy()
+            if antwort != Gtk.ResponseType.OK:
+                alt = self._modus_vorher or "approve"
+                self._modus_setzen(alt)
+                self._append_sys(f"Modus bleibt „{MODUS_NAMEN.get(alt, alt)}“.")
+                return
+            self._append_sys("⚠ Modus „Autonom“ gewählt: Werkzeuge fragen nicht mehr nach.")
+        self._modus_vorher = neu
+        self._update_modus_label()
+
+    @staticmethod
+    def _combo_text_setzen(combo, text):
+        model = combo.get_model()
+        for i, row in enumerate(model):
+            if row[0] == text:
+                combo.set_active(i)
+                return True
+        return False
+
+    def _felder_aus_einstellungen(self, keys):
+        """Felder an Werte angleichen, die anderswo geaendert wurden."""
+        s = self.settings
+        for key in keys:
+            if key == "goose_mode":
+                self._modus_setzen(s.get(key, "approve"))
+            elif key == "temperature":
+                self._combo_text_setzen(self.cmb_temp, str(s.get(key)))
+            elif key == "num_ctx":
+                self._combo_text_setzen(self.cmb_ctx, str(s.get(key)))
+            elif key in self.switches:
+                self.switches[key].set_active(bool(s.get(key)))
+            elif key == "speech_output_enabled":
+                self.speech_output.set_active(bool(s.get(key)))
+            elif key == "base_model":
+                self._combo_text_setzen(self.cmb_model, str(s.get(key)))
 
     # ── Gedanken-Seitenfenster ──
     def _on_gedanken_toggled(self, btn):
@@ -1011,7 +1180,11 @@ class EyeChat(Gtk.Window):
         for mid, mname in modes:
             self.cmb_mode.append(mid, mname)
         self.cmb_mode.set_active_id(
-            self.settings.get("goose_mode", "auto"))
+            self.settings.get("goose_mode", "approve"))
+        if not self.cmb_mode.get_active_id():
+            self.cmb_mode.set_active_id("approve")
+        self._modus_vorher = self.cmb_mode.get_active_id()
+        self.cmb_mode.connect("changed", self._on_mode_changed)
         grid.attach(lmo, 2, 0, 1, 1)
         grid.attach(self.cmb_mode, 3, 0, 1, 1)
 
@@ -1273,7 +1446,7 @@ class EyeChat(Gtk.Window):
 
         btn_close = Gtk.Button(label="✕")
         btn_close.get_style_context().add_class("close-btn")
-        btn_close.connect("clicked", lambda *_: Gtk.main_quit())
+        btn_close.connect("clicked", lambda *_: self.destroy())
         hbox.pack_start(btn_close, False, False, 0)
 
         return hbox
@@ -1612,6 +1785,7 @@ class EyeChat(Gtk.Window):
         # Denkmodus nur, wenn das Gedanken-Fenster offen ist (qwen3 denkt sonst
         # bei Werkzeugen sehr lange); ohne Fenster bleibt alles wie bisher.
         self._think_on = self.btn_gedanken.get_active()
+        self._denk_hinweis = False
         self.gedanken.runde(text, model,
                             [t["function"]["name"] for t in tools],
                             self._think_on or not tools)
@@ -1622,7 +1796,19 @@ class EyeChat(Gtk.Window):
 
     def _stream_response(self, model, host, tools=(), mode="approve"):
         try:
+            caps = self._caps.get((host, model))
+            if caps is None:
+                caps = model_capabilities(host, model)
+                if caps is not None:
+                    self._caps[(host, model)] = caps
+            self._model_caps = caps
             eigen = False
+            if tools and caps is not None and "tools" not in caps:
+                # Modell kann laut Ollama keine Werkzeuge: gleich den Ersatzweg nehmen
+                eigen = True
+                GLib.idle_add(self.gedanken.hinweis,
+                              f"'{model}' unterstützt laut Ollama keine Werkzeuge – "
+                              "Ersatzweg: Werkzeuge als Text beschrieben.")
             for _ in range(MAUS_MAX_SCHRITTE + 1):
                 full, calls = self._chat_round(model, host, tools, eigen)
                 if tools and not calls and not full.strip() and not eigen:
@@ -1677,12 +1863,19 @@ class EyeChat(Gtk.Window):
         der Anfrage beschreiben und <tool_call>-Bloecke selbst aus der Antwort lesen.
         Noetig, weil manche Ollama-Versionen gueltige Aufrufe von qwen3 verschlucken
         (leere Antwort)."""
-        if self._think_on:
+        caps = self._model_caps
+        kann_denken = None if caps is None else ("thinking" in caps)
+        if self._think_on and kann_denken is not False:
             think = {"think": True}       # Gedanken-Fenster offen: Denkschritte holen
-        elif tools:
+        elif tools and kann_denken is not False:
             think = {"think": False}      # qwen3 denkt bei Werkzeugen sonst sehr lange
         else:
             think = {}
+        if self._think_on and kann_denken is False and not self._denk_hinweis:
+            self._denk_hinweis = True
+            GLib.idle_add(self.gedanken.hinweis,
+                          f"'{model}' hat laut Ollama keinen Denkmodus – Antwort "
+                          "ohne Denkschritte.")
         payload = json.dumps({
             "model": model,
             "messages": (self._tool_messages(tools, eigen) if tools
@@ -1746,6 +1939,9 @@ class EyeChat(Gtk.Window):
                         GLib.idle_add(self._append_ai_chunk, content)
                 calls.extend(msg.get("tool_calls") or [])
                 if chunk.get("done"):
+                    num_ctx = int(self.cmb_ctx.get_active_text() or "16384")
+                    GLib.idle_add(self._zeige_werte, model,
+                                  antwort_werte(chunk, num_ctx), num_ctx)
                     break
         GLib.idle_add(self.gedanken.runde_ende)
 
@@ -1755,6 +1951,26 @@ class EyeChat(Gtk.Window):
             if full.strip():
                 GLib.idle_add(self._append_ai_chunk, full)
         return full, calls
+
+    def _zeige_werte(self, model, werte, num_ctx):
+        self._letzte_werte = werte
+        teile = []
+        if werte["tps"]:
+            teile.append(f"{werte['tps']:.0f} Tok/s")
+        if werte["anteil"] is not None:
+            teile.append(f"Ktx ~{min(werte['anteil'], 9.99) * 100:.0f} %")
+        self.lbl_tempo.set_text(" · ".join(teile))
+        caps = self._model_caps
+        faehig = ", ".join(sorted(caps)) if caps else "unbekannt"
+        self.lbl_tempo.set_tooltip_text(
+            f"{model}: {werte['tokens']} Token Antwort, {werte['prompt']} Token "
+            f"Eingabe, Kontext {num_ctx}.\nFähigkeiten laut Ollama: {faehig}")
+        if (werte["anteil"] or 0) >= 0.8 and not self._ktx_gewarnt:
+            self._ktx_gewarnt = True
+            self._append_sys(
+                f"⚠ Kontext zu ca. {werte['anteil'] * 100:.0f} % voll – ältere "
+                "Nachrichten fallen bald heraus. „Leeren“ oder Ctx erhöhen.")
+        return False
 
     @staticmethod
     def _split_think(text, state):
@@ -2268,6 +2484,7 @@ class EyeChat(Gtk.Window):
     def _on_clear(self, *args):
         self.chat_buf.set_text("")
         self.chat_history.clear()
+        self._ktx_gewarnt = False
         self._append_sys("Chat geleert.")
 
     def _open_settings(self, *args):
@@ -2497,29 +2714,45 @@ class EyeChat(Gtk.Window):
                 f"Modell '{wanted}' gibt es auf diesem Host nicht – "
                 f"verwende '{model}'.")
 
+        # Nur schreiben, was in DIESEM Fenster geaendert wurde. Werte, die
+        # inzwischen anderswo gespeichert wurden, bleiben erhalten (F20/F39).
+        neu = {"ollama_host": new_host, "host_type": htype}
+        for key in ("colab_url", "cloudflare_url"):
+            if s.get(key):
+                neu[key] = s[key]
         if model:
-            s["base_model"] = model
+            neu["base_model"] = model
         mode = self.cmb_mode.get_active_id()
         if mode:
-            s["goose_mode"] = mode
+            neu["goose_mode"] = mode
         temp = self.cmb_temp.get_active_text()
         if temp:
-            s["temperature"] = float(temp)
+            neu["temperature"] = float(temp)
         ctx = self.cmb_ctx.get_active_text()
         if ctx:
-            s["num_ctx"] = int(ctx)
-
+            neu["num_ctx"] = int(ctx)
         for key, sw in self.switches.items():
-            s[key] = sw.get_active()
-        s["speech_output_enabled"] = self.speech_output.get_active()
+            neu[key] = sw.get_active()
+        neu["speech_output_enabled"] = self.speech_output.get_active()
 
+        force = ("ollama_host", "host_type", "base_model") if host_changed else ()
+        s, fremd = merge_settings(load_settings(), self.settings, neu, force)
         save_settings(s)
         self.settings = s
+        if fremd:
+            self._felder_aus_einstellungen(fremd)
+            namen = {"goose_mode": "Modus", "temperature": "Temp", "num_ctx": "Ctx"}
+            self._append_sys(
+                "Inzwischen anderswo geändert und beibehalten: "
+                + ", ".join(namen.get(k, k) for k in fremd))
+        model = s.get("base_model", model)
+        temp = s.get("temperature", temp)
+        ctx = s.get("num_ctx", ctx)
 
         # Agenten-Modell auf dem aktiven Host (lokal ODER Tunnel) neu bauen
         self._rebuild_modelfile(s, new_host)
 
-        env_mode = s.get("goose_mode", "auto")
+        env_mode = s.get("goose_mode", "approve")
         if not s.get("terminal_erlaubt", True):
             env_mode = "chat"
         elif not s.get("shell_rechte", True):
@@ -2712,10 +2945,25 @@ class EyeChat(Gtk.Window):
 
 
 def main():
-    win = EyeChat()
-    win.connect("destroy", Gtk.main_quit)
-    Gtk.main()
+    # Gtk.Application sorgt fuer EINE Instanz je Installationsordner: ein zweiter
+    # Start holt das laufende Fenster nach vorn, statt ein altes zweites Fenster
+    # zu oeffnen, das bei „Anwenden“ fremde Werte zurueckschreiben koennte.
+    app = Gtk.Application(application_id=app_id(),
+                          flags=Gio.ApplicationFlags.FLAGS_NONE)
+
+    def activate(a):
+        for w in a.get_windows():
+            if isinstance(w, EyeChat):
+                w.deiconify()
+                w.present()
+                w._append_sys("Eye Chat läuft bereits – dieses Fenster wird benutzt.")
+                return
+        win = EyeChat()
+        a.add_window(win)
+
+    app.connect("activate", activate)
+    return app.run([sys.argv[0]])
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

@@ -74,7 +74,7 @@ footer{color:var(--grau);font-size:12.5px;border-top:1px solid var(--linie);padd
 <body>
 <header>
   <h1><b>ANTINETZ</b> EYE CHAT &amp; GOOSE</h1>
-  <span class="ver">Anleitung · Stand 23.12.2026 · Eye Chat 1.5 · Goose 1.63.0 · Ollama 0.40.17</span>
+  <span class="ver">Anleitung · Stand 23.12.2026 · Eye Chat 1.6 · Goose 1.63.0 · Ollama 0.40.17</span>
   <div id="suche">
     <input id="q" type="search" placeholder="Suchen … (z. B. Tunnel, Anwenden, whisper, F18)  –  Strg+F / Enter = nächster Treffer" autocomplete="off">
     <span id="treffer"></span>
@@ -206,6 +206,8 @@ sed "s#PFAD_ZU#$PWD#" antinetz-eye-chat.desktop > ~/.local/share/applications/an
 <tr><td><b>Agent ●/○</b></td><td>Grün: ein Goose-Prozess läuft (<code>pgrep -f goose</code>).</td></tr>
 <tr><td><b>🧠 Gedanken</b></td><td>Öffnet/schließt das Seitenfenster „Gedankenverlauf“ (siehe <a href="#s-f-gedanken">4.10</a>). Rot umrandet = an. Zustand wird gemerkt (<code>gedanken_fenster</code>).</td></tr>
 <tr><td><b>⏰ Wach halten</b></td><td>Lebenszeichen an den Ollama-Server + Standby-Sperre (siehe <a href="#s-f-wach">4.11</a>). Tooltip zeigt das letzte Lebenszeichen. Zustand wird gemerkt (<code>keepalive_enabled</code>).</td></tr>
+<tr><td><b>Modusanzeige</b></td><td>Aktiver Modus (Freigabe, Smart, Nur Chat); bei „Autonom“ rot als <b>⚠ AUTONOM</b>. Seit 1.6.</td></tr>
+<tr><td><b>Tok/s · Ktx %</b></td><td>Tempo der letzten Antwort (Token pro Sekunde) und belegter Kontext laut Ollama. Tooltip: Token-Zahlen und Fähigkeiten des Modells (<code>/api/show</code>). Ab ca. 80 % warnt das Panel. Seit 1.6.</td></tr>
 </tbody></table></div>
 
 <div class="blk"><h3 id="s-ui-felder"><span class="nr">3.2</span>Auswahlfelder</h3>
@@ -371,7 +373,7 @@ sed "s#PFAD_ZU#$PWD#" antinetz-eye-chat.desktop > ~/.local/share/applications/an
 <tr><td><code>ollama_host</code></td><td>URL</td><td>http://127.0.0.1:11434</td><td>aktiver Ollama-Server</td><td>Cloudflare-Tunnel</td></tr>
 <tr><td><code>host_type</code></td><td>local · colab · cloudflare</td><td>aus URL erraten</td><td>Auswahl im Feld „Host“</td><td>cloudflare</td></tr>
 <tr><td><code>colab_url</code> / <code>cloudflare_url</code></td><td>URL</td><td>–</td><td>gemerkte Tunnel-Adressen je Typ</td><td>gesetzt</td></tr>
-<tr><td><code>goose_mode</code></td><td>auto · approve · smart_approve · chat</td><td>approve (Goose) / auto (Feld)</td><td>Modus für Chat-Werkzeuge und Goose</td><td>approve – siehe <a href="#s-sicher">8</a></td></tr>
+<tr><td><code>goose_mode</code></td><td>auto · approve · smart_approve · chat</td><td>approve</td><td>Modus für Chat-Werkzeuge und Goose</td><td>approve – siehe <a href="#s-sicher">8</a></td></tr>
 <tr><td><code>terminal_erlaubt</code></td><td>bool</td><td>true</td><td>Schalter Terminal</td><td>true</td></tr>
 <tr><td><code>shell_rechte</code></td><td>bool</td><td>true</td><td>Schalter Shell</td><td>true</td></tr>
 <tr><td><code>internet_erlaubt</code></td><td>bool</td><td>true</td><td>Schalter Internet</td><td>true</td></tr>
@@ -463,6 +465,7 @@ goose run --help                       <span class="k"># alle Optionen (--max-tu
 <h2><span class="nr">8</span>Sicherheit und Grenzen</h2>
 <div class="tipp"><b>Aktueller Stand (23.12.2026):</b> <code>goose_mode: approve</code> („Freigabe“). Um 03:59 hatte ein altes Eye-Chat-Fenster per „Anwenden“ „Autonom“ gespeichert; das ist zurückgestellt (Sicherung <code>einstellungen.json.bak4-2026-12-23</code>). Alte Fenster neu starten (<a href="#f39">F39</a>, <a href="#f20">F20</a>).</div>
 <div class="warn">Im Modus <b>„Autonom“</b> führen Chat-Werkzeuge (Maus, Dateien) <b>ohne Dialog</b> aus, und „🤖 Agent“ startet Goose mit <code>GOOSE_MODE=auto</code> – Goose führt Befehle dann <b>ohne Freigabe</b> aus, obwohl der Tooltip „dort gibst du jeden Befehl frei“ sagt. Empfehlung: immer „Freigabe“.</div>
+<div class="tipp"><b>Schutz seit 1.6:</b> Es läuft nur <b>ein</b> Eye Chat je Installationsordner (ein zweiter Start holt das laufende Fenster nach vorn). „Anwenden“ schreibt nur Felder, die in diesem Fenster geändert wurden; Werte, die inzwischen anderswo gespeichert wurden, bleiben und werden im Panel genannt. „Autonom“ lässt sich nur nach einem Bestätigungsdialog wählen („Abbrechen“ ist vorausgewählt), die Statuszeile zeigt den Modus, und beim Start warnt Eye Chat, wenn nicht „Freigabe“ gespeichert ist.</div>
 <ul>
 <li>Die Regeln (kein sudo, keine Secrets, nur Ziele aus <code>scope.txt</code> …) sind <b>Anweisungen an das Modell</b>, keine technische Sperre. Technische Grenzen haben nur das Datei-Werkzeug (Home-Ordner, kein Löschen) und die Freigabe-Dialoge.</li>
 <li>„Senden“ benutzt das Basismodell – dort gelten die Regeln aus dem Modelfile nicht. Für Aufgaben mit Befehlen „🤖 Agent“ benutzen.</li>
@@ -577,9 +580,9 @@ goose run --help                       <span class="k"># alle Optionen (--max-tu
 
 <h3 id="s-fehler-betrieb"><span class="nr">10.2</span>Meldungen im Betrieb</h3>
 
-<div class="err" id="f20"><h3><span class="id">F20</span>Einstellungen springen nach „Anwenden“ auf alte Werte zurück <span class="tag t-bed">Bedienung</span></h3><dl>
+<div class="err" id="f20"><h3><span class="id">F20</span>Einstellungen springen nach „Anwenden“ auf alte Werte zurück <span class="tag t-ok">behoben in 1.6</span></h3><dl>
 <dt>Ursache</dt><dd>Ein älteres, noch offenes Eye-Chat-Fenster hält seine alten Feldwerte (z. B. Ctx 4096, Autonom) und schreibt sie bei „Anwenden“ zurück.</dd>
-<dt>Lösung</dt><dd>Alle Eye-Chat-Fenster schließen, einmal neu starten, nur ein Fenster benutzen. Prüfen: <code>pgrep -af ki-chat.py</code>.</dd></dl></div>
+<dt>Lösung</dt><dd>Seit 1.6 gibt es nur ein Fenster je Installationsordner, und „Anwenden“ schreibt nur Geändertes; anderswo geänderte Werte bleiben und werden im Panel gemeldet („Inzwischen anderswo geändert und beibehalten: …“). Bis 1.5: alle Eye-Chat-Fenster schließen und einmal neu starten. Prüfen: <code>pgrep -af ki-chat.py</code>.</dd></dl></div>
 
 <div class="err" id="f21"><h3><span class="id">F21</span>Goose nutzt anderen Server als Eye Chat <span class="tag t-bed">Bedienung</span></h3><dl>
 <dt>Ursache</dt><dd><code>OLLAMA_HOST</code> in <code>~/.config/goose/config.yaml</code> wird nur vom Einstellungsprogramm geändert, nicht von Eye Chat. Nach Tunnelwechsel kann Goose (direkt gestartet) einen veralteten Tunnel und ein altes <code>ki-agent</code> nutzen.</dd>
@@ -662,12 +665,25 @@ goose run --help                       <span class="k"># alle Optionen (--max-tu
 <div class="err" id="f42"><h3><span class="id">F42</span>„⏰ Lebenszeichen fehlgeschlagen“ <span class="tag t-bed">Bedienung</span></h3><dl>
 <dt>Ursache</dt><dd>Host weg (Colab getrennt, neue Tunnel-URL), Modell auf dem Host nicht vorhanden oder Laden dauerte über 120 s.</dd>
 <dt>Lösung</dt><dd>Wie <a href="#f23">F23</a>. Kommt die Verbindung wieder, meldet Eye Chat „Lebenszeichen wieder OK“.</dd></dl></div>
+
+<div class="err" id="f43"><h3><span class="id">F43</span>„… hat laut Ollama keinen Denkmodus“ <span class="tag t-bed">Bedienung</span></h3><dl>
+<dt>Ursache</dt><dd>Das Gedanken-Fenster ist offen, aber das Modell meldet bei <code>/api/show</code> keine Fähigkeit <code>thinking</code> (z. B. mistral, wizard-vicuna). Eye Chat fragt dann ohne <code>think</code> an, statt einen Fehler 400 zu riskieren.</dd>
+<dt>Lösung</dt><dd>Kein Fehler. Für Denkschritte ein Modell mit Denkmodus wählen (qwen3, deepseek-r1). Die Fähigkeiten stehen im Tooltip der Tempo-Anzeige.</dd></dl></div>
+
+<div class="err" id="f44"><h3><span class="id">F44</span>„⚠ Kontext zu ca. … % voll“ <span class="tag t-bed">Bedienung</span></h3><dl>
+<dt>Ursache</dt><dd>Eingabe plus Antwort der letzten Runde belegen 80 % oder mehr von <code>num_ctx</code>. Ollama schneidet dann ältere Nachrichten ab; das Modell „vergisst“ den Anfang.</dd>
+<dt>Lösung</dt><dd>„Chat leeren“ oder Ctx erhöhen (mehr Speicher auf dem Host). Die Warnung kommt einmal je Chat.</dd></dl></div>
+
+<div class="err" id="f45"><h3><span class="id">F45</span>Zweiter Start öffnet kein neues Fenster <span class="tag t-bed">Bedienung</span></h3><dl>
+<dt>Ursache</dt><dd>Gewollt seit 1.6: Läuft Eye Chat schon, holt ein weiterer Start (Startmenü, Terminal) das laufende Fenster nach vorn und beendet sich.</dd>
+<dt>Lösung</dt><dd>Das vorhandene Fenster benutzen. Ist es nicht zu sehen, über die Taskleiste wiederherstellen; hängt es, <code>pgrep -af ki-chat.py</code> und den Prozess beenden.</dd></dl></div>
 </section>
 
 <!-- ============================================================ -->
 <section id="s-versionen" data-idx="Versionen;Changelog;GitHub;Release;Git-Tag">
 <h2><span class="nr">11</span>Versionen</h2>
 <table><thead><tr><th>Version</th><th>Datum</th><th>Änderungen</th></tr></thead><tbody>
+<tr><td>1.6</td><td>23.12.2026</td><td>Nur ein Fenster, „Anwenden“ schreibt nur Geändertes, Bestätigung für „Autonom“ mit Modusanzeige und Startwarnung, Modellfähigkeiten über <code>/api/show</code>, Tempo- und Kontextanzeige, Tests und GitHub Actions</td></tr>
 <tr><td>1.5</td><td>23.12.2026</td><td>Seitenfenster „🧠 Gedanken“ (Denkschritte, Werkzeugaufrufe, Ergebnisse), „⏰ Wach halten“ (Lebenszeichen + Standby-Sperre)</td></tr>
 <tr><td>1.4</td><td>23.12.2026</td><td>Datei-Werkzeug, Benutzerordner in der Anfrage, Ersatzweg für Werkzeugaufrufe</td></tr>
 <tr><td>1.3</td><td>22.12.2026</td><td>Werkzeug „maus“, <code>think: false</code>, Versionsnummer in Startmeldung</td></tr>

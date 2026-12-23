@@ -47,6 +47,15 @@ Lizenz: [MIT](LICENSE) – kostenlos nutzbar, veränderbar und weitergebbar.
 - **„⏰ Wach halten“**: schickt alle `keepalive_intervall` Sekunden (Standard 120) ein
   Lebenszeichen an den Ollama-Server, das das Modell geladen hält, und sperrt den Standby
   des PCs (logind-Inhibitor), solange Eye Chat läuft.
+- **Sicherer Modus**: Nur ein Eye Chat je Installationsordner – ein zweiter Start holt das
+  laufende Fenster nach vorn. „✔ Anwenden“ schreibt nur Felder, die in diesem Fenster
+  geändert wurden; anderswo gespeicherte Werte bleiben und werden angezeigt. „Autonom“
+  lässt sich nur nach einem Bestätigungsdialog wählen, der aktive Modus steht in der
+  Statuszeile (rot bei „Autonom“), und beim Start warnt Eye Chat, wenn nicht „Freigabe“
+  gespeichert ist.
+- **Modellfähigkeiten und Tempo**: Eye Chat fragt Ollama (`/api/show`), ob ein Modell denken
+  und Werkzeuge nutzen kann, und richtet die Anfrage danach aus. Die Statuszeile zeigt
+  Token pro Sekunde und den belegten Kontext der letzten Antwort; ab ca. 80 % warnt das Panel.
 - Optional: Spracheingabe (whisper.cpp, lokal), Antworten vorlesen (Speech Dispatcher),
   Bildschirmaufnahme (recordmydesktop)
 
@@ -184,6 +193,11 @@ werden als `https://` behandelt; für einen unverschlüsselten Host `http://` mi
 - **Chat konnte keine Dateien ordnen:** Neues Datei-Werkzeug (Version 1.4).
 - **Leere Antworten bei Werkzeug-Anfragen:** Ollama 0.40 verschluckt teils gültige
   Werkzeugaufrufe von qwen3; Eye Chat weicht dann auf Aufrufe im Text aus.
+- **Modus sprang auf „Autonom“ zurück (1.6):** Ein noch offenes älteres Fenster schrieb bei
+  „Anwenden“ seine alten Werte zurück. Jetzt gibt es nur ein Fenster, „Anwenden“ schreibt
+  nur Geändertes, und „Autonom“ braucht eine Bestätigung.
+- **Fehler bei Modellen ohne Werkzeuge (1.6):** Ollama lehnte die Anfrage mit „does not
+  support tools“ ab. Jetzt nimmt Eye Chat für solche Modelle gleich den Ersatzweg.
 
 ## Anleitung
 
@@ -191,8 +205,17 @@ Die ausführliche Installations- und Bedienungsanleitung mit Suchfunktion, Stich
 
 ## Versionen
 
-Aktuelle Version: **1.5**. Alle Versionen mit ihren Änderungen stehen in
+Aktuelle Version: **1.6**. Alle Versionen mit ihren Änderungen stehen in
 [CHANGELOG.md](CHANGELOG.md); jede ist als Git-Tag und GitHub-Release erhalten.
+
+## Tests
+
+```bash
+python3 -m pytest -q tests          # braucht python3-gi und GTK 3
+```
+
+Bei jedem Push laufen Syntaxprüfung und Tests automatisch über GitHub Actions
+(`.github/workflows/tests.yml`).
 
 ## Lizenz
 

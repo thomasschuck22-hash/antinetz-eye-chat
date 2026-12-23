@@ -7,6 +7,20 @@ Versionen werden fortlaufend gezählt (1.0, 1.1, 1.2 …). Jede Version ist als 
 git checkout v1.2
 ```
 
+## 1.6 – 2026-12-23
+
+- **Nur ein Eye Chat je Installationsordner** (Gtk.Application): ein zweiter Start holt das
+  laufende Fenster nach vorn
+- **„Anwenden“ schreibt nur Geändertes**: Werte, die inzwischen anderswo gespeichert wurden,
+  bleiben erhalten; die Felder werden angeglichen und das Panel nennt sie (behebt F20/F39)
+- **„Autonom“ nur mit Bestätigung**, Modusanzeige in der Statuszeile (rot bei „Autonom“),
+  Warnung beim Start, wenn nicht „Freigabe“ gespeichert ist; Standard ist jetzt „Freigabe“
+- **Modellfähigkeiten über `/api/show`**: Denkmodus nur bei Modellen, die ihn haben; Modelle
+  ohne Werkzeuge nehmen gleich den Ersatzweg statt einen Fehler zu liefern
+- **Tempo und Kontext** der letzten Antwort in der Statuszeile, Warnung ab ca. 80 % Kontext
+- **Tests** (`tests/`) und GitHub Actions für Syntaxprüfung und Tests bei jedem Push
+- Schließen-Knopf beendet über die Anwendung statt `Gtk.main_quit`
+
 ## 1.5 – 2026-12-23
 
 - **Anleitung** im Repo: `docs/Eye_Chat_Anleitung.html` (Installation, Bedienung, Suche, Fehlerprotokoll)
