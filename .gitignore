@@ -6,9 +6,11 @@ regeln.txt
 werkzeuge.txt
 aufnahmen/
 kontrollprotokoll/
+gedanken/
 *.ogv
 *.wav
 *.html
+!docs/*.html
 
 # Python / Sicherungen
 __pycache__/

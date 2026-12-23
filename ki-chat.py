@@ -26,7 +26,7 @@ from pathlib import Path
 import gi
 gi.require_version("Gtk", "3.0")
 gi.require_version("Gdk", "3.0")
-from gi.repository import Gtk, Gdk, GLib, Pango
+from gi.repository import Gtk, Gdk, GLib, Gio, Pango
 import cairo
 
 # ── Pfade & Konstanten ───────────────────────────────────────────
@@ -159,10 +159,12 @@ HOST_TYPES = (("local", "Lokal"), ("colab", "Colab GPU"),
 AGENT_MODEL = "ki-agent"
 # Manche Tunnel (Cloudflare) weisen den Standard-User-Agent von urllib ab
 # Versionsnummer: fortlaufend 1.0, 1.1, 1.2 ... (siehe CHANGELOG.md)
-VERSION = "1.4"
+VERSION = "1.5"
 
 HTTP_HEADERS = {"User-Agent": "Mozilla/5.0 (AnTiNeTz Eye Chat)"}
 REC_DIR = BASE / "aufnahmen"
+GEDANKEN_DIR = BASE / "gedanken"          # gespeicherte Gedankenverlaeufe
+KEEPALIVE_DEFAULT = 120                   # Sekunden zwischen zwei Lebenszeichen
 # Zusaetzlicher Suchordner fuer "▶ Letzte": Einstellung "aufnahme_pfad"
 DEFAULT_ZIEL = Path.home() / "Videos"
 
@@ -403,7 +405,197 @@ CSS = b"""
     min-height: 22px;
 }
 .panel-bar:hover { color: #ffffff; }
+
+.eye-btn-flat:checked { color: #e63946; border-color: #e63946; background: #1f0d10; }
+
+.gedanken-win { background-color: #0a0a0a; }
+.gedanken-win label { color: #aaaaaa; }
+.gedanken-titel { color: #e63946; font-weight: 700; font-size: 12px; letter-spacing: 2px; }
+.gedanken-win checkbutton label { color: #aaaaaa; font-size: 10px; }
 """
+
+# ── Seitenfenster: Gedankenverlauf ───────────────────────────────
+class GedankenFenster(Gtk.Window):
+    """Zeigt live, was das Modell denkt (Ollama-Feld "thinking" bzw.
+    <think>-Bloecke), welche Werkzeuge es aufruft und was zurueckkommt."""
+
+    MAX_ZEICHEN = 400_000      # aeltere Eintraege werden danach abgeschnitten
+
+    def __init__(self, haupt):
+        super().__init__(title="AnTiNeTz – Gedankenverlauf")
+        self.haupt = haupt
+        self.set_transient_for(haupt)
+        self.set_destroy_with_parent(True)
+        self.set_default_size(440, 720)
+        self.get_style_context().add_class("gedanken-win")
+        self.connect("delete-event", self._on_delete)
+        self._denkt = False
+        self._gedacht = False
+        self._leer_gemeldet = False
+
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        for m in ("top", "bottom", "start", "end"):
+            getattr(box, f"set_margin_{m}")(8)
+        self.add(box)
+
+        titel = Gtk.Label(label="GEDANKENVERLAUF", xalign=0)
+        titel.get_style_context().add_class("gedanken-titel")
+        box.pack_start(titel, False, False, 0)
+        info = Gtk.Label(
+            label="💭 Denkschritte  ·  → Werkzeugaufruf  ·  ← Ergebnis", xalign=0)
+        info.get_style_context().add_class("eye-label-dim")
+        box.pack_start(info, False, False, 0)
+
+        sw = Gtk.ScrolledWindow()
+        sw.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+        self.buf = Gtk.TextBuffer()
+        self.view = Gtk.TextView(buffer=self.buf)
+        self.view.set_editable(False)
+        self.view.set_cursor_visible(False)
+        self.view.set_wrap_mode(Gtk.WrapMode.WORD_CHAR)
+        self.view.get_style_context().add_class("chat-view")
+        sw.add(self.view)
+        box.pack_start(sw, True, True, 0)
+        self.tags = {
+            "kopf": self.buf.create_tag(None, foreground="#e63946",
+                                        weight=Pango.Weight.BOLD),
+            "frage": self.buf.create_tag(None, foreground="#e0e0e0"),
+            "denken": self.buf.create_tag(None, foreground="#b39ddb",
+                                          style=Pango.Style.ITALIC),
+            "werkzeug": self.buf.create_tag(None, foreground="#ffb74d",
+                                            family="monospace"),
+            "ergebnis": self.buf.create_tag(None, foreground="#81c784",
+                                            family="monospace"),
+            "hinweis": self.buf.create_tag(None, foreground="#777777",
+                                           style=Pango.Style.ITALIC),
+        }
+
+        leiste = Gtk.Box(spacing=6)
+        self.chk_folgen = Gtk.CheckButton(label="Mitlaufen")
+        self.chk_folgen.set_active(True)
+        self.chk_folgen.set_tooltip_text("Automatisch zum neuesten Eintrag scrollen")
+        leiste.pack_start(self.chk_folgen, False, False, 0)
+        for text, cb, tip in (
+                ("Leeren", self._leeren, "Gedankenverlauf löschen"),
+                ("💾 Speichern", self._speichern,
+                 f"Als Textdatei in {GEDANKEN_DIR} speichern")):
+            b = Gtk.Button(label=text)
+            b.get_style_context().add_class("eye-btn-flat")
+            b.set_tooltip_text(tip)
+            b.connect("clicked", cb)
+            leiste.pack_end(b, False, False, 0)
+        box.pack_start(leiste, False, False, 0)
+        box.show_all()
+
+        self.hinweis("Bereit. Neue Fragen aus Eye Chat erscheinen hier mit allen "
+                     "Denkschritten des Modells.")
+
+    # Fenster schliessen = nur ausblenden, Knopf im Auge zuruecksetzen
+    def _on_delete(self, *args):
+        self.hide()
+        self.haupt.btn_gedanken.set_active(False)
+        return True
+
+    def platzieren(self):
+        """Links neben das Auge setzen, sonst rechts daneben."""
+        x, y = self.haupt.get_position()
+        w, _ = self.get_size()
+        mon = self.haupt.get_screen().get_display().get_monitor_at_window(
+            self.haupt.get_window()) if self.haupt.get_window() else None
+        links = mon.get_geometry().x if mon else 0
+        nx = x - w - 10
+        if nx < links:
+            nx = x + self.haupt.get_allocated_width() + 10
+        self.move(max(0, nx), max(0, y + 60))
+
+    # ── Eintraege ──
+    def _ins(self, text, tag):
+        self.buf.insert_with_tags(self.buf.get_end_iter(), text, self.tags[tag])
+        if self.buf.get_char_count() > self.MAX_ZEICHEN:
+            start = self.buf.get_start_iter()
+            cut = self.buf.get_iter_at_offset(self.MAX_ZEICHEN // 4)
+            self.buf.delete(start, cut)
+        if self.chk_folgen.get_active():
+            adj = self.view.get_parent().get_vadjustment()
+            GLib.idle_add(lambda: adj.set_value(adj.get_upper()))
+        return False
+
+    def runde(self, frage, modell, werkzeuge, denken_an):
+        self.ende_denken()
+        self._gedacht = False
+        self._leer_gemeldet = not denken_an     # Hinweis nur einmal pro Frage
+        zeit = datetime.now().strftime("%H:%M:%S")
+        kurz = frage if len(frage) <= 300 else frage[:300] + " …"
+        extra = f" · Werkzeuge: {', '.join(werkzeuge)}" if werkzeuge else ""
+        self._ins(f"\n── {zeit} · {modell}{extra} ──\n", "kopf")
+        self._ins(f"Frage: {kurz}\n", "frage")
+        if not denken_an:
+            self._ins("(Denkmodus aus – nur Werkzeugschritte)\n", "hinweis")
+        return False
+
+    def denken(self, text):
+        if not text:
+            return False
+        if not self._denkt:
+            self._ins("💭 ", "denken")
+            self._denkt = True
+            self._gedacht = True
+        self._ins(text, "denken")
+        return False
+
+    def ende_denken(self):
+        if self._denkt:
+            self._ins("\n", "denken")
+            self._denkt = False
+        return False
+
+    def werkzeug(self, name, args):
+        self.ende_denken()
+        try:
+            a = json.dumps(args, ensure_ascii=False)
+        except (TypeError, ValueError):
+            a = str(args)
+        if len(a) > 600:
+            a = a[:600] + " …"
+        self._ins(f"→ {name} {a}\n", "werkzeug")
+        return False
+
+    def ergebnis(self, text):
+        t = str(text)
+        if len(t) > 800:
+            t = t[:800] + " …"
+        self._ins(f"← {t}\n", "ergebnis")
+        return False
+
+    def hinweis(self, text):
+        self.ende_denken()
+        self._ins(f"{text}\n", "hinweis")
+        return False
+
+    def runde_ende(self):
+        self.ende_denken()
+        if not self._gedacht and not self._leer_gemeldet:
+            self._leer_gemeldet = True
+            self._ins("(keine Denkschritte geliefert – Modell ohne Denkmodus "
+                      "oder Denken abgeschaltet)\n", "hinweis")
+        return False
+
+    def _leeren(self, *args):
+        self.buf.set_text("")
+        self._denkt = False
+
+    def _speichern(self, *args):
+        text = self.buf.get_text(self.buf.get_start_iter(),
+                                 self.buf.get_end_iter(), False)
+        try:
+            GEDANKEN_DIR.mkdir(parents=True, exist_ok=True)
+            ziel = GEDANKEN_DIR / datetime.now().strftime(
+                "gedanken-%Y-%m-%d_%H-%M-%S.txt")
+            ziel.write_text(text)
+            self.hinweis(f"Gespeichert: {ziel}")
+        except OSError as e:
+            self.hinweis(f"Speichern fehlgeschlagen: {e}")
+
 
 # ── Eye Chat Window ──────────────────────────────────────────────
 class EyeChat(Gtk.Window):
@@ -438,13 +630,20 @@ class EyeChat(Gtk.Window):
         self.voice_busy = False
         self._status_busy = False
         self._host_ok = None
+        self._think_on = False
+        self._ka_timer = None
+        self._ka_busy = False
+        self._ka_last_ok = None
+        self._sleep_fd = None
 
         self._apply_css()
         self._build_ui()
+        self.gedanken = GedankenFenster(self)
 
         self.connect("draw", self._on_draw)
         self.connect("realize", self._on_realize)
         self.connect("destroy", self._cleanup_voice)
+        self.connect("destroy", lambda *a: self._keepalive_stop(quiet=True))
         self.connect("size-allocate", lambda *a: GLib.idle_add(self._update_shape))
         GLib.timeout_add(60, self._pulse_tick)
         GLib.timeout_add_seconds(5, self._refresh_status)
@@ -453,6 +652,11 @@ class EyeChat(Gtk.Window):
         self.show_all()
         self._sync_panel()
         GLib.idle_add(self._position_right)
+        # Zustand der beiden Schalter aus dem letzten Lauf wiederherstellen
+        if self.settings.get("gedanken_fenster"):
+            GLib.timeout_add(400, lambda: self.btn_gedanken.set_active(True) and False)
+        if self.settings.get("keepalive_enabled"):
+            self.btn_wach.set_active(True)
 
     # ── CSS ──
     def _apply_css(self):
@@ -635,7 +839,148 @@ class EyeChat(Gtk.Window):
                 else "Goose-Agent läuft (Aufgaben mit „🤖 Agent“ übergeben)")
             hbox.pack_start(box, False, False, 0)
 
+        self.btn_gedanken = Gtk.ToggleButton(label="🧠 Gedanken")
+        self.btn_gedanken.get_style_context().add_class("eye-btn-flat")
+        self.btn_gedanken.set_tooltip_text(
+            "Seitenfenster mit dem Gedankenverlauf der KI: Denkschritte, "
+            "Werkzeugaufrufe und Ergebnisse live. Schaltet den Denkmodus "
+            "des Modells ein (qwen3, deepseek-r1 …).")
+        self.btn_gedanken.connect("toggled", self._on_gedanken_toggled)
+        hbox.pack_start(self.btn_gedanken, False, False, 0)
+
+        self.btn_wach = Gtk.ToggleButton(label="⏰ Wach halten")
+        self.btn_wach.get_style_context().add_class("eye-btn-flat")
+        self.btn_wach.set_tooltip_text(
+            "Verbindung halten: schickt in Abständen ein Lebenszeichen an den "
+            "Ollama-Server (Modell bleibt geladen) und verhindert, dass der PC "
+            "in den Standby geht, solange Eye Chat läuft.")
+        self.btn_wach.connect("toggled", self._on_wach_toggled)
+        hbox.pack_start(self.btn_wach, False, False, 0)
+
         return hbox
+
+    # ── Gedanken-Seitenfenster ──
+    def _on_gedanken_toggled(self, btn):
+        on = btn.get_active()
+        s = load_settings()
+        s["gedanken_fenster"] = on
+        save_settings(s)
+        self.settings["gedanken_fenster"] = on
+        if on:
+            self.gedanken.platzieren()
+            self.gedanken.show()
+            self.gedanken.present()
+        else:
+            self.gedanken.hide()
+
+    # ── Wach halten: Lebenszeichen + Standby-Sperre ──
+    def _on_wach_toggled(self, btn):
+        on = btn.get_active()
+        s = load_settings()
+        s["keepalive_enabled"] = on
+        save_settings(s)
+        self.settings["keepalive_enabled"] = on
+        if on:
+            self._keepalive_start()
+        else:
+            self._keepalive_stop()
+
+    def _sleep_sperren(self):
+        """Standby ueber logind sperren (wie systemd-inhibit). Die Sperre haengt
+        an einem Dateideskriptor: endet Eye Chat, faellt sie automatisch weg."""
+        if self._sleep_fd is not None:
+            return True
+        try:
+            bus = Gio.bus_get_sync(Gio.BusType.SYSTEM, None)
+            res, fdl = bus.call_with_unix_fd_list_sync(
+                "org.freedesktop.login1", "/org/freedesktop/login1",
+                "org.freedesktop.login1.Manager", "Inhibit",
+                GLib.Variant("(ssss)", ("sleep", "AnTiNeTz Eye Chat",
+                                        "Verbindung zum KI-Server halten",
+                                        "block")),
+                GLib.VariantType("(h)"), Gio.DBusCallFlags.NONE, -1, None, None)
+            self._sleep_fd = fdl.steal_fds()[res.unpack()[0]]
+            return True
+        except (GLib.Error, IndexError, TypeError):
+            self._sleep_fd = None
+            return False
+
+    def _sleep_freigeben(self):
+        if self._sleep_fd is not None:
+            try:
+                os.close(self._sleep_fd)
+            except OSError:
+                pass
+            self._sleep_fd = None
+
+    def _keepalive_start(self):
+        try:
+            iv = int(load_settings().get("keepalive_intervall", KEEPALIVE_DEFAULT))
+        except (TypeError, ValueError):
+            iv = KEEPALIVE_DEFAULT
+        iv = max(30, min(iv, 1800))
+        sperre = ("Standby gesperrt" if self._sleep_sperren()
+                  else "Standby-Sperre nicht möglich")
+        if self._ka_timer:
+            GLib.source_remove(self._ka_timer)
+        self._ka_timer = GLib.timeout_add_seconds(iv, self._keepalive_tick)
+        self._ka_last_ok = None
+        self._append_sys(f"⏰ Wach halten an: alle {iv} s ein Lebenszeichen an "
+                         f"{self._host_label()}, Modell bleibt geladen; {sperre}.")
+        self._keepalive_tick()
+
+    def _keepalive_stop(self, quiet=False):
+        if self._ka_timer:
+            GLib.source_remove(self._ka_timer)
+            self._ka_timer = None
+        was_locked = self._sleep_fd is not None
+        self._sleep_freigeben()
+        if not quiet:
+            self._append_sys("⏰ Wach halten aus"
+                             + (" – Standby wieder erlaubt." if was_locked else "."))
+
+    def _keepalive_tick(self):
+        if not self.btn_wach.get_active():
+            self._ka_timer = None
+            return False
+        if not self._ka_busy and not self.responding:
+            self._ka_busy = True
+            model = self.cmb_model.get_active_text()
+            threading.Thread(target=self._keepalive_worker,
+                             args=(self._get_active_host(), model),
+                             daemon=True).start()
+        return True
+
+    def _keepalive_worker(self, host, model):
+        """Lebenszeichen: /api/generate ohne Prompt laedt das Modell bzw. haelt
+        es geladen (keep_alive) – erzeugt keinen Text, kostet kaum Rechenzeit."""
+        err = ""
+        try:
+            if model and model != "ki-agent" and not model.startswith("ki-agent:"):
+                data = json.dumps({"model": model, "keep_alive": "60m"}).encode()
+                req = urllib.request.Request(
+                    f"{host}/api/generate", data=data,
+                    headers={"Content-Type": "application/json", **HTTP_HEADERS})
+                with urllib.request.urlopen(req, timeout=120) as r:
+                    r.read()
+            elif not ollama_ok(host):
+                err = "Host nicht erreichbar"
+        except Exception as e:          # Netz/HTTP: nur melden, nie abstuerzen
+            err = str(e)
+        GLib.idle_add(self._keepalive_done, not err, err)
+
+    def _keepalive_done(self, ok, err):
+        self._ka_busy = False
+        zeit = datetime.now().strftime("%H:%M:%S")
+        self.btn_wach.set_tooltip_text(
+            "Verbindung halten (Lebenszeichen + Standby-Sperre). Letztes "
+            f"Lebenszeichen {zeit}: {'OK' if ok else 'fehlgeschlagen – ' + err}")
+        if not ok and self._ka_last_ok is not False:
+            self._append_sys(f"⏰ Lebenszeichen fehlgeschlagen ({zeit}): {err}")
+        elif ok and self._ka_last_ok is False:
+            self._append_sys(f"⏰ Lebenszeichen wieder OK ({zeit}).")
+        self._ka_last_ok = ok
+        return False
 
     # ── Dropdowns (Modell, Modus, Temperatur, Kontext) ──
     def _build_controls(self):
@@ -1264,6 +1609,12 @@ class EyeChat(Gtk.Window):
                 tools.append(MAUS_TOOL)
             if self.switches["dateien_erlaubt"].get_active():
                 tools.append(DATEI_TOOL)
+        # Denkmodus nur, wenn das Gedanken-Fenster offen ist (qwen3 denkt sonst
+        # bei Werkzeugen sehr lange); ohne Fenster bleibt alles wie bisher.
+        self._think_on = self.btn_gedanken.get_active()
+        self.gedanken.runde(text, model,
+                            [t["function"]["name"] for t in tools],
+                            self._think_on or not tools)
         threading.Thread(
             target=self._stream_response,
             args=(model, self._get_active_host(), tools, mode), daemon=True
@@ -1276,6 +1627,9 @@ class EyeChat(Gtk.Window):
                 full, calls = self._chat_round(model, host, tools, eigen)
                 if tools and not calls and not full.strip() and not eigen:
                     eigen = True
+                    GLib.idle_add(self.gedanken.hinweis,
+                                  "Leere Antwort – Ersatzweg: Werkzeuge als Text "
+                                  "beschrieben, neuer Versuch.")
                     full, calls = self._chat_round(model, host, tools, eigen)
                     if not calls and not full.strip():
                         GLib.idle_add(self._append_sys,
@@ -1294,12 +1648,14 @@ class EyeChat(Gtk.Window):
                             args = json.loads(args)
                         except ValueError:
                             args = {}
+                    GLib.idle_add(self.gedanken.werkzeug, name, args)
                     if name == "dateien" and DATEI_TOOL in tools:
                         result = self._run_datei_call(args, mode)
                     elif name == "maus" and MAUS_TOOL in tools:
                         result = self._run_maus_call(args, mode)
                     else:
                         result = f"Fehler: Werkzeug '{name}' ist nicht freigeschaltet."
+                    GLib.idle_add(self.gedanken.ergebnis, result)
                     self.chat_history.append(
                         {"role": "tool", "tool_name": name, "content": result})
             else:
@@ -1307,8 +1663,10 @@ class EyeChat(Gtk.Window):
                               "Werkzeuge: Höchstzahl an Schritten erreicht, gestoppt.")
                 full = ""
             self.chat_history.append({"role": "assistant", "content": full})
+            GLib.idle_add(self.gedanken.hinweis, "✔ Antwort fertig.")
             GLib.idle_add(self._finish_response, full)
         except Exception as e:
+            GLib.idle_add(self.gedanken.hinweis, f"Fehler: {e}")
             GLib.idle_add(self._append_ai_chunk, f"\n[Fehler: {e}]")
             GLib.idle_add(self._finish_response, "")
 
@@ -1319,6 +1677,12 @@ class EyeChat(Gtk.Window):
         der Anfrage beschreiben und <tool_call>-Bloecke selbst aus der Antwort lesen.
         Noetig, weil manche Ollama-Versionen gueltige Aufrufe von qwen3 verschlucken
         (leere Antwort)."""
+        if self._think_on:
+            think = {"think": True}       # Gedanken-Fenster offen: Denkschritte holen
+        elif tools:
+            think = {"think": False}      # qwen3 denkt bei Werkzeugen sonst sehr lange
+        else:
+            think = {}
         payload = json.dumps({
             "model": model,
             "messages": (self._tool_messages(tools, eigen) if tools
@@ -1332,7 +1696,7 @@ class EyeChat(Gtk.Window):
                 "num_ctx": int(
                     self.cmb_ctx.get_active_text() or "16384"),
             },
-            **({"think": False} if tools else {}),
+            **think,
             **({"tools": list(tools)} if tools and not eigen else {}),
         }).encode()
 
@@ -1348,14 +1712,19 @@ class EyeChat(Gtk.Window):
             resp = urllib.request.urlopen(req, timeout=180)
         except urllib.error.HTTPError as e:
             # Modelle ohne Denkmodus lehnen "think" ab -> ohne erneut versuchen
-            if not tools or e.code != 400:
+            if not think or e.code != 400:
                 raise
             data = json.loads(payload)
             data.pop("think", None)
+            if self._think_on:
+                GLib.idle_add(self.gedanken.hinweis,
+                              f"'{model}' hat keinen Denkmodus – Antwort ohne "
+                              "Denkschritte.")
             req = urllib.request.Request(
                 f"{host}/api/chat", data=json.dumps(data).encode(),
                 headers={"Content-Type": "application/json", **HTTP_HEADERS})
             resp = urllib.request.urlopen(req, timeout=180)
+        state = {"in": False}
         with resp:
             for line in resp:
                 if not line.strip():
@@ -1365,7 +1734,12 @@ class EyeChat(Gtk.Window):
                 except json.JSONDecodeError:
                     continue
                 msg = chunk.get("message", {})
-                content = msg.get("content", "")
+                thinking = msg.get("thinking") or ""
+                # aeltere Vorlagen liefern das Denken als <think>…</think> im Text
+                gedacht, content = self._split_think(msg.get("content", ""), state)
+                thinking += gedacht
+                if thinking:
+                    GLib.idle_add(self.gedanken.denken, thinking)
                 if content:
                     full_response.append(content)
                     if not eigen:      # eigene Aufrufe erst nach dem Auslesen zeigen
@@ -1373,6 +1747,7 @@ class EyeChat(Gtk.Window):
                 calls.extend(msg.get("tool_calls") or [])
                 if chunk.get("done"):
                     break
+        GLib.idle_add(self.gedanken.runde_ende)
 
         full = "".join(full_response)
         if eigen:
@@ -1380,6 +1755,30 @@ class EyeChat(Gtk.Window):
             if full.strip():
                 GLib.idle_add(self._append_ai_chunk, full)
         return full, calls
+
+    @staticmethod
+    def _split_think(text, state):
+        """Streaming-Text in (Denken, Antwort) teilen; state merkt sich, ob
+        gerade ein <think>-Block offen ist (ueber Chunk-Grenzen hinweg)."""
+        denken, antwort = [], []
+        while text:
+            if state["in"]:
+                i = text.find("</think>")
+                if i < 0:
+                    denken.append(text)
+                    break
+                denken.append(text[:i])
+                text = text[i + len("</think>"):]
+                state["in"] = False
+            else:
+                i = text.find("<think>")
+                if i < 0:
+                    antwort.append(text)
+                    break
+                antwort.append(text[:i])
+                text = text[i + len("<think>"):]
+                state["in"] = True
+        return "".join(denken), "".join(antwort)
 
     @staticmethod
     def _lies_tool_calls(text):

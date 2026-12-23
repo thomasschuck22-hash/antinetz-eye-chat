@@ -40,6 +40,13 @@ Lizenz: [MIT](LICENSE) – kostenlos nutzbar, veränderbar und weitergebbar.
 - **Verbindungswächter**: Eye Chat prüft den Host alle 5 Sekunden und meldet im Panel,
   wenn die Verbindung abbricht (z. B. Colab-Laufzeit beendet) und wann sie wiederkommt.
   Chat-Anfragen halten das Modell 30 Minuten im Speicher (`keep_alive`).
+- **„🧠 Gedanken“**: Seitenfenster neben dem Auge mit dem Gedankenverlauf der KI –
+  Denkschritte des Modells (bei Modellen mit Denkmodus wie qwen3, deepseek-r1), jeder
+  Werkzeugaufruf und jedes Ergebnis, live. „💾 Speichern“ legt eine Textdatei in
+  `gedanken/` ab. Ist das Fenster offen, wird der Denkmodus angefragt (`think: true`).
+- **„⏰ Wach halten“**: schickt alle `keepalive_intervall` Sekunden (Standard 120) ein
+  Lebenszeichen an den Ollama-Server, das das Modell geladen hält, und sperrt den Standby
+  des PCs (logind-Inhibitor), solange Eye Chat läuft.
 - Optional: Spracheingabe (whisper.cpp, lokal), Antworten vorlesen (Speech Dispatcher),
   Bildschirmaufnahme (recordmydesktop)
 
@@ -100,6 +107,7 @@ ANTINETZ_EYE_DIR=~/.config/antinetz-eye-chat python3 ki-chat.py
 `einstellungen.json` wird beim ersten „Anwenden“ angelegt. Wichtige Schlüssel:
 `ollama_host`, `host_type` (`local`/`colab`/`cloudflare`), `colab_url`, `cloudflare_url`,
 `base_model`, `temperature`, `num_ctx`, `goose_mode`, `panel_open`,
+`gedanken_fenster`, `keepalive_enabled`, `keepalive_intervall` (Sekunden, 30–1800),
 `speech_model_path` (GGML-Datei für whisper.cpp), `aufnahme_pfad` (zusätzlicher
 Suchordner für „▶ Letzte“, Standard `~/Videos`).
 
@@ -113,7 +121,7 @@ Der Knopf „⚙ Einstellungen“ startet ein optionales, separates Programm
 
 Diese Dateien sind per `.gitignore` ausgeschlossen, weil sie persönliche Daten
 (z. B. Tunnel-URLs) enthalten können: `einstellungen.json`, `Modelfile`, `regeln.txt`,
-`scope.txt`, `werkzeuge.txt`, `aufnahmen/`.
+`scope.txt`, `werkzeuge.txt`, `aufnahmen/`, `gedanken/`.
 
 ### Tunnel-URL eintragen
 
@@ -127,9 +135,13 @@ werden als `https://` behandelt; für einen unverschlüsselten Host `http://` mi
   `~/.config/goose/config.yaml`. Eye Chat ändert diese Datei **nicht**. Nach einem
   Wechsel der Tunnel-URL dort ggf. von Hand anpassen, sonst spricht Goose weiter mit der
   alten Adresse.
-- **Colab trennt trotzdem:** Die Abfragen alle 5 Sekunden laufen über den Tunnel zum
-  Ollama-Server, zählen für Colab aber nicht als Aktivität im Notebook. Gegen das
-  Trennen bei Inaktivität helfen sie daher nicht; Eye Chat meldet den Abbruch nur.
+- **Colab trennt trotzdem:** Die Abfragen alle 5 Sekunden und die Lebenszeichen von
+  „⏰ Wach halten“ laufen über den Tunnel zum Ollama-Server, zählen für Colab aber nicht
+  als Aktivität im Notebook. „Wach halten“ verhindert nur, dass der eigene PC (und damit
+  der Browser-Tab mit Colab) in den Standby geht; Colabs eigene Inaktivitäts- und
+  Laufzeitgrenzen bleiben. Zuklappen des Laptops wird nicht gesperrt.
+- **Denkmodus mit Werkzeugen:** Bei offenem Gedanken-Fenster denkt qwen3 auch bei
+  Werkzeug-Anfragen; das dauert länger. Ohne Fenster bleibt `think: false`.
 - **Werkzeuge (Maus, Dateien) brauchen ein werkzeugfähiges Modell:** getestet mit `qwen3:8b` und
   `qwen2.5:7b`. Mistral ruft das Werkzeug nicht auf. Bei qwen3 schaltet Eye Chat den
   Denkmodus für diese Anfragen ab (`think: false`), sonst bleibt die Antwort leer.
@@ -173,9 +185,13 @@ werden als `https://` behandelt; für einen unverschlüsselten Host `http://` mi
 - **Leere Antworten bei Werkzeug-Anfragen:** Ollama 0.40 verschluckt teils gültige
   Werkzeugaufrufe von qwen3; Eye Chat weicht dann auf Aufrufe im Text aus.
 
+## Anleitung
+
+Die ausführliche Installations- und Bedienungsanleitung mit Suchfunktion, Stichwortverzeichnis und Fehlerprotokoll (Ursache und Lösung) liegt unter [docs/Eye_Chat_Anleitung.html](docs/Eye_Chat_Anleitung.html). Im Browser öffnen; sie funktioniert ohne Internet. Pfade stehen dort als Platzhalter (`<KI_MODULE>`, `<BENUTZER>`).
+
 ## Versionen
 
-Aktuelle Version: **1.4**. Alle Versionen mit ihren Änderungen stehen in
+Aktuelle Version: **1.5**. Alle Versionen mit ihren Änderungen stehen in
 [CHANGELOG.md](CHANGELOG.md); jede ist als Git-Tag und GitHub-Release erhalten.
 
 ## Lizenz

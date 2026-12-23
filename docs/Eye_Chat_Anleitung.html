@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AnTiNeTz Eye Chat &amp; Goose – Installations- und Bedienungsanleitung</title>
+<style>
+:root{--rot:#c8102e;--rot2:#e63946;--txt:#1d1d1f;--grau:#6b6b70;--linie:#e3e3e6;--bg:#fafafa;--karte:#fff;--mark:#ffe066}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:120px}
+body{margin:0;font:15px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--txt);background:var(--bg)}
+header{position:sticky;top:0;z-index:10;background:#0d0d0d;color:#eee;padding:12px 24px;border-bottom:3px solid var(--rot2);display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+header h1{margin:0;font-size:18px;letter-spacing:2px}
+header h1 b{color:var(--rot2)}
+header .ver{color:#999;font-size:12px}
+#suche{flex:1;min-width:240px;display:flex;gap:8px;align-items:center}
+#q{flex:1;padding:8px 12px;border-radius:6px;border:1px solid #444;background:#1c1c1c;color:#fff;font-size:15px}
+#q:focus{outline:2px solid var(--rot2)}
+#treffer{font-size:12px;color:#bbb;min-width:110px}
+header button{background:#2a2a2a;color:#ddd;border:1px solid #444;border-radius:6px;padding:7px 10px;cursor:pointer}
+header button:hover{border-color:var(--rot2)}
+.wrap{display:grid;grid-template-columns:290px 1fr;max-width:1400px;margin:0 auto}
+nav{position:sticky;top:64px;align-self:start;height:calc(100vh - 64px);overflow:auto;padding:18px 14px;border-right:1px solid var(--linie);font-size:13.5px}
+nav h2{font-size:12px;text-transform:uppercase;color:var(--grau);margin:0 0 8px;letter-spacing:1px}
+nav ol{padding-left:20px;margin:0}
+nav li{margin:3px 0}
+nav li.aus{display:none}
+nav a{color:var(--txt);text-decoration:none}
+nav a:hover{color:var(--rot)}
+nav ol ol{font-size:12.5px;color:var(--grau)}
+main{padding:24px 40px 80px;max-width:1080px}
+section{margin-bottom:46px}
+h2{font-size:24px;border-bottom:2px solid var(--rot2);padding-bottom:4px;margin-top:8px}
+h2 .nr{color:var(--rot2);margin-right:8px}
+h3{font-size:17px;margin:22px 0 6px}
+h3 .nr{color:var(--grau);font-weight:500;margin-right:6px}
+.blk{margin-bottom:14px}
+code,kbd,pre{font-family:ui-monospace,"DejaVu Sans Mono",monospace;font-size:13px}
+code{background:#f0f0f2;padding:1px 5px;border-radius:4px}
+kbd{border:1px solid #bbb;border-bottom-width:2px;border-radius:4px;padding:0 5px;background:#fff}
+pre{background:#111;color:#e8e8e8;padding:12px 14px;border-radius:8px;overflow:auto;line-height:1.45}
+pre .k{color:#8fd18f}
+table{border-collapse:collapse;width:100%;margin:8px 0 16px;background:var(--karte);font-size:14px}
+th,td{border:1px solid var(--linie);padding:6px 9px;vertical-align:top;text-align:left}
+th{background:#f3f3f5;font-weight:600}
+.aus{display:none!important}
+.hinweis,.warn,.tipp{border-left:4px solid;padding:8px 14px;border-radius:0 6px 6px 0;margin:10px 0}
+.hinweis{border-color:#3b82f6;background:#eef5ff}
+.warn{border-color:var(--rot2);background:#fff1f2}
+.tipp{border-color:#16a34a;background:#effaf2}
+.err{background:var(--karte);border:1px solid var(--linie);border-left:5px solid var(--rot2);border-radius:6px;padding:10px 16px;margin:12px 0}
+.err h3{margin:0 0 6px;font-size:15.5px}
+.err .id{display:inline-block;background:var(--rot2);color:#fff;border-radius:4px;padding:0 7px;margin-right:8px;font-size:12.5px}
+.err dl{display:grid;grid-template-columns:110px 1fr;gap:3px 12px;margin:0}
+.err dt{font-weight:600;color:var(--grau)}
+.err dd{margin:0}
+.tag{display:inline-block;font-size:11.5px;padding:0 7px;border-radius:10px;margin-left:6px;vertical-align:middle}
+.t-ok{background:#dcfce7;color:#166534}.t-bed{background:#fef3c7;color:#92400e}.t-off{background:#fee2e2;color:#991b1b}
+mark{background:var(--mark);padding:0 1px;border-radius:2px}
+mark.aktiv{background:#ff9f1c;outline:2px solid #ff9f1c}
+#index-liste{columns:3 220px;font-size:13.5px}
+#index-liste .bst{font-weight:700;color:var(--rot);margin-top:8px;break-after:avoid}
+#index-liste a{color:var(--txt);text-decoration:none}
+#index-liste a:hover{color:var(--rot)}
+#index-liste div{break-inside:avoid}
+.schema{font-family:ui-monospace,monospace;font-size:12.5px;background:#fff;border:1px dashed #bbb;padding:12px;border-radius:8px;white-space:pre;overflow:auto}
+#nach-oben{position:fixed;right:18px;bottom:18px;background:var(--rot2);color:#fff;border:none;border-radius:50%;width:42px;height:42px;font-size:20px;cursor:pointer;box-shadow:0 2px 8px #0004}
+#keine{display:none;padding:20px;background:#fff1f2;border-radius:8px}
+footer{color:var(--grau);font-size:12.5px;border-top:1px solid var(--linie);padding-top:12px}
+@media (max-width:900px){.wrap{grid-template-columns:1fr}nav{position:static;height:auto;border-right:none;border-bottom:1px solid var(--linie)}main{padding:16px}}
+@media print{header #suche,header button,#nach-oben,nav{display:none}header{position:static}.wrap{display:block}main{max-width:none;padding:0}section{break-inside:auto}.err,table,pre{break-inside:avoid}a{color:inherit}}
+</style>
+</head>
+<body>
+<header>
+  <h1><b>ANTINETZ</b> EYE CHAT &amp; GOOSE</h1>
+  <span class="ver">Anleitung · Stand 23.12.2026 · Eye Chat 1.5 · Goose 1.63.0 · Ollama 0.40.17</span>
+  <div id="suche">
+    <input id="q" type="search" placeholder="Suchen … (z. B. Tunnel, Anwenden, whisper, F18)  –  Strg+F / Enter = nächster Treffer" autocomplete="off">
+    <span id="treffer"></span>
+    <button id="vor" title="Vorheriger Treffer (Umschalt+Enter)">▲</button>
+    <button id="nach" title="Nächster Treffer (Enter)">▼</button>
+    <button onclick="window.print()" title="Anleitung drucken">🖨</button>
+  </div>
+</header>
+
+<div class="wrap">
+<nav>
+  <h2>Inhalt</h2>
+  <ol id="toc"></ol>
+</nav>
+
+<main id="inhalt">
+<div id="keine">Keine Treffer. Andere Schreibweise versuchen – mehrere Wörter werden alle gesucht (UND).</div>
+
+<!-- ============================================================ -->
+<section id="s-ueberblick" data-idx="Überblick;Architektur;Ollama;Goose;ki-agent;Modelfile">
+<h2><span class="nr">1</span>Überblick</h2>
+
+<div class="blk"><h3 id="s-was"><span class="nr">1.1</span>Was ist was?</h3>
+<p><b>AnTiNeTz Eye Chat</b> (<code>ki-chat.py</code>) ist ein augenförmiges GTK3-Fenster für den lokalen KI-Agenten. Es chattet direkt mit einem <b>Ollama</b>-Server (lokal oder über einen Colab-/Cloudflare-Tunnel), kann dem Modell im Chat zwei Werkzeuge geben (<b>Maus</b> und <b>Dateien</b>), Bildschirm aufnehmen, Sprache ein- und ausgeben und Chats drucken.</p>
+<p><b>Goose</b> (<code>~/.local/bin/goose</code>) ist ein eigenständiger KI-Agent im Terminal, der Shell-Befehle ausführen und Dateien bearbeiten kann. Eye Chat übergibt Aufgaben mit dem Knopf <b>„🤖 Agent“</b> an Goose; Goose läuft dann in einem eigenen Terminalfenster.</p>
+<p><b>ki-agent</b> ist ein abgeleitetes Ollama-Modell: Eye Chat erzeugt es bei „Anwenden“ aus dem gewählten Basismodell plus Regeln, Scope und Werkzeugliste (<code>Modelfile</code>). Goose benutzt dieses Modell (<code>GOOSE_MODEL: ki-agent</code>).</p>
+</div>
+
+<div class="blk"><h3 id="s-arch"><span class="nr">1.2</span>Zusammenspiel</h3>
+<div class="schema">  ┌──────────────── Eye Chat (ki-chat.py) ────────────────┐
+  │ Senden ──► /api/chat (Streaming) ──► Basismodell       │      ┌──────────────┐
+  │   └─ Werkzeuge maus/dateien (Freigabe-Dialog)          │ ───► │ Ollama-Server│
+  │ ✔ Anwenden ──► einstellungen.json + Modelfile          │      │ lokal / Colab│
+  │              └─► ollama create ki-agent (aktiver Host) │ ───► │ / Cloudflare │
+  │ 🤖 Agent ──► Terminal: goose run --system &lt;Regeln&gt;    │      └──────▲───────┘
+  └────────────────────────────────────────────────────────┘             │
+                         Goose (Terminal) ── GOOSE_MODEL ki-agent ───────┘
+                         Erweiterungen: developer, tom, zweitmeinung</div>
+<p>Wichtig: <b>„Senden“</b> spricht mit dem <i>Basismodell</i> aus dem Feld „Modell“ (z. B. <code>qwen3:8b</code>), <b>nicht</b> mit <code>ki-agent</code>. Die Regeln aus dem Modelfile gelten dort also nicht automatisch – sie gelten für Goose bzw. jeden, der <code>ki-agent</code> benutzt.</p>
+</div>
+</section>
+
+<!-- ============================================================ -->
+<section id="s-install" data-idx="Installation;Voraussetzungen;apt;Ollama installieren;Goose installieren;Startmenü;.desktop;Umgebungsvariablen;ANTINETZ_EYE_DIR;Colab;Cloudflare;cloudflared;whisper.cpp">
+<h2><span class="nr">2</span>Installation</h2>
+
+<div class="blk"><h3 id="s-vor"><span class="nr">2.1</span>Voraussetzungen</h3>
+<table>
+<thead><tr><th>Paket / Programm</th><th>Wofür</th><th>Pflicht?</th><th>Stand auf diesem Rechner</th></tr></thead>
+<tbody>
+<tr><td><code>python3</code>, <code>python3-gi</code>, <code>python3-gi-cairo</code>, <code>gir1.2-gtk-3.0</code></td><td>Fenster, Zeichnen des Auges</td><td>ja</td><td>vorhanden</td></tr>
+<tr><td>Compositor (z. B. xfwm4-Compositing)</td><td>transparente Augenform</td><td>empfohlen</td><td>aktiv (X11)</td></tr>
+<tr><td><code>ollama</code></td><td>Modelle, <code>ollama create ki-agent</code></td><td>ja (CLI auch bei Tunnel)</td><td>0.40.17 (<code>/usr/local/bin/ollama</code>)</td></tr>
+<tr><td><code>goose</code></td><td>Knopf „🤖 Agent“</td><td>für Agent</td><td>1.63.0 (<code>~/.local/bin/goose</code>)</td></tr>
+<tr><td><code>x-terminal-emulator</code></td><td>Terminalfenster für Goose</td><td>für Agent</td><td>vorhanden</td></tr>
+<tr><td><code>xdotool</code>, <code>x11-xserver-utils</code> (xrandr)</td><td>Werkzeug „maus“</td><td>für Maus</td><td>vorhanden</td></tr>
+<tr><td><code>pipewire</code> (<code>pw-record</code>)</td><td>Mikrofon 🎙</td><td>für Sprache</td><td>vorhanden</td></tr>
+<tr><td><code>whisper-cli</code> (whisper.cpp) + GGML-Modell</td><td>Spracherkennung</td><td>für Sprache</td><td><b>fehlt</b> – siehe <a href="#f24">F24</a></td></tr>
+<tr><td><code>speech-dispatcher</code> (<code>spd-say</code>)</td><td>„Antwort vorlesen“</td><td>optional</td><td>vorhanden</td></tr>
+<tr><td><code>recordmydesktop</code></td><td>● REC</td><td>optional</td><td>vorhanden</td></tr>
+<tr><td><code>xdg-utils</code></td><td>„▶ Letzte“, „🖨 Drucken“</td><td>optional</td><td>vorhanden</td></tr>
+</tbody></table>
+<pre><span class="k"># Grundpakete (Kali/Debian) – sudo führst du selbst aus</span>
+sudo apt install python3-gi python3-gi-cairo gir1.2-gtk-3.0 xdotool x11-xserver-utils \
+                 pipewire-bin speech-dispatcher recordmydesktop xdg-utils</pre>
+</div>
+
+<div class="blk"><h3 id="s-inst-ollama"><span class="nr">2.2</span>Ollama</h3>
+<pre>curl -fsSL https://ollama.com/install.sh | sh      <span class="k"># Installation (offizielles Skript)</span>
+ollama pull qwen3:8b                                 <span class="k"># werkzeugfähiges Basismodell</span>
+ollama list                                          <span class="k"># Kontrolle</span></pre>
+<p>Auf diesem Rechner ist der Dienst per systemd-Override auf <code>127.0.0.1:11434</code> beschränkt, Modelle liegen unter <code>&lt;KI_MODULE&gt;/01_KI-Modelle/ollama_models</code> (Vorlage: <code>system/ollama-override.conf</code>, Ziel <code>/etc/systemd/system/ollama.service.d/override.conf</code>).</p>
+<div class="hinweis">Auch wenn du nur über einen Tunnel arbeitest, braucht Eye Chat die <code>ollama</code>-CLI lokal, um <code>ki-agent</code> auf dem entfernten Host zu bauen (<code>OLLAMA_HOST=&lt;Tunnel&gt; ollama create …</code>).</div>
+</div>
+
+<div class="blk"><h3 id="s-inst-goose"><span class="nr">2.3</span>Goose</h3>
+<pre>curl -fsSL https://github.com/block/goose/releases/download/stable/download_cli.sh | bash
+goose --version          <span class="k"># erwartet: 1.63.0 oder neuer</span>
+goose configure          <span class="k"># Provider ollama, Modell ki-agent</span></pre>
+<p>Die fertige Konfiguration steht in <code>~/.config/goose/config.yaml</code> (Rechte <code>600</code>), siehe <a href="#s-goose-config">7.1</a>.</p>
+</div>
+
+<div class="blk"><h3 id="s-inst-eye"><span class="nr">2.4</span>Eye Chat installieren</h3>
+<p><b>Hier installiert:</b> <code>&lt;KI_MODULE&gt;/ki-agent/system/ki-chat.py</code>, Startmenü-Eintrag <code>~/.local/share/applications/ki-eye-chat.desktop</code> (Kategorie „ki-super-agent“ → „Antinetz Eyechat“).</p>
+<p><b>Neu installieren aus GitHub:</b></p>
+<pre>git clone https://github.com/&lt;BENUTZER&gt;/antinetz-eye-chat.git
+cd antinetz-eye-chat
+python3 ki-chat.py                                   <span class="k"># Teststart</span>
+sed "s#PFAD_ZU#$PWD#" antinetz-eye-chat.desktop > ~/.local/share/applications/antinetz-eye-chat.desktop</pre>
+<p>Konfigurationsdateien (<code>einstellungen.json</code>, <code>Modelfile</code>, <code>regeln.txt</code>, <code>scope.txt</code>, <code>werkzeuge.txt</code>, <code>ethik.txt</code>) werden <b>neben dem Skript</b> erwartet, Aufnahmen im Ordner darüber unter <code>aufnahmen/</code>. Fehlende Dateien sind erlaubt; dann gelten Standardwerte.</p>
+<table><thead><tr><th>Umgebungsvariable</th><th>Bedeutung</th><th>Standard</th></tr></thead><tbody>
+<tr><td><code>ANTINETZ_EYE_DIR</code></td><td>Ordner der Konfigurationsdateien</td><td>Ordner von <code>ki-chat.py</code></td></tr>
+<tr><td><code>ANTINETZ_EYE_BASE</code></td><td>Basisordner (darin <code>aufnahmen/</code>, <code>workspace/</code>)</td><td>übergeordneter Ordner</td></tr>
+</tbody></table>
+<div class="tipp">Testinstanz ohne Risiko für die echten Einstellungen: Dateien in einen Testordner kopieren und <code>ANTINETZ_EYE_DIR=/pfad/test python3 ki-chat.py</code> starten.</div>
+</div>
+
+<div class="blk"><h3 id="s-inst-tunnel"><span class="nr">2.5</span>Entfernter Ollama-Server (Colab / Cloudflare)</h3>
+<ol>
+<li>Auf dem Server (z. B. Colab mit GPU) Ollama starten: <code>ollama serve &amp;</code> und Modell laden: <code>ollama pull qwen3:8b</code>.</li>
+<li>Tunnel öffnen: <code>cloudflared tunnel --url http://localhost:11434</code> – ausgegeben wird eine Adresse wie <code>https://xyz.trycloudflare.com</code>.</li>
+<li>In Eye Chat: <b>Host</b> = „Cloudflare Tunnel“ (oder „Colab GPU“), URL eintragen, <kbd>Enter</kbd> → Modellliste wird geprüft.</li>
+<li><b>✔ Anwenden</b> klicken → Host, Modell und <code>ki-agent</code> werden übernommen.</li>
+</ol>
+<div class="warn">Quick-Tunnel-Adressen (<code>trycloudflare.com</code>) ändern sich bei jedem Neustart von Colab/cloudflared. Dann neue URL eintragen und wieder „Anwenden“ (siehe <a href="#f23">F23</a>). Ein offener Tunnel macht den Ollama-Server für jeden mit der Adresse erreichbar – Adresse nicht weitergeben, Tunnel nach Gebrauch schließen.</div>
+</div>
+
+<div class="blk"><h3 id="s-inst-check"><span class="nr">2.6</span>Erster Start – Prüfliste</h3>
+<ol>
+<li>Startmeldung im Panel: <code>[System] AnTiNeTz Eye Chat 1.4 bereit. Modell: …</code></li>
+<li>Statuspunkt <b>Ollama</b> grün ● → Host erreichbar. Rot ○ → <a href="#f36">F36</a>/<a href="#f23">F23</a>.</li>
+<li>„Modell“ zeigt ein Modell vom Host; Hinweis „Gespeichertes Modell … gibt es nicht“ → mit „Anwenden“ übernehmen.</li>
+<li>Einmal <b>✔ Anwenden</b> → „Agenten-Modell 'ki-agent' aus … erzeugt“.</li>
+</ol>
+</div>
+</section>
+
+<!-- ============================================================ -->
+<section id="s-ui" data-idx="Gedanken;Gedankenverlauf;Wach halten;Keep-Alive;Bedienoberfläche;Griffleiste;Minimieren;Statuspunkte;Modell;Modus;Temp;Temperatur;Ctx;Kontext;Host;Schalter;Terminal;Shell;Internet;Maus;Dateien;SubAgent;Senden;Agent;Mikrofon;Vorlesen;REC;Pause;Stop;Letzte;Chat leeren;Drucken;Einstellungen;Anwenden;Panel;einrollen;ausrollen">
+<h2><span class="nr">3</span>Bedienoberfläche – jedes Element</h2>
+<p>Von oben nach unten. Das Fenster ist 1100 px breit, 650 px hoch (Panel eingerollt) bzw. ca. 848 px (Panel ausgerollt) und startet am rechten Rand des Hauptbildschirms.</p>
+
+<div class="blk"><h3 id="s-ui-kopf"><span class="nr">3.1</span>Griffleiste, Kopf und Status</h3>
+<table><thead><tr><th>Element</th><th>Funktion</th></tr></thead><tbody>
+<tr><td><b>• • • ZIEHEN • • •</b> (Griffleiste, 0,5 cm, oben am Auge)</td><td>Mit gedrückter linker Maustaste ziehen → Fenster verschieben. Der Kopfbereich „ANTINETZ EYE CHAT“ kann ebenfalls zum Ziehen benutzt werden.</td></tr>
+<tr><td><b>_</b></td><td>Minimiert das Fenster in die Taskleiste.</td></tr>
+<tr><td><b>✕</b> (oben)</td><td>Schließt das Fenster. Nicht gespeicherte Änderungen der Felder gehen verloren (vorher „Anwenden“).</td></tr>
+<tr><td><b>Ollama ●/○</b></td><td>Grün: Ollama-Server des gewählten Hosts antwortet (<code>/api/version</code>). Prüfung alle 5 s im Hintergrund.</td></tr>
+<tr><td><b>Agent ●/○</b></td><td>Grün: ein Goose-Prozess läuft (<code>pgrep -f goose</code>).</td></tr>
+<tr><td><b>🧠 Gedanken</b></td><td>Öffnet/schließt das Seitenfenster „Gedankenverlauf“ (siehe <a href="#s-f-gedanken">4.10</a>). Rot umrandet = an. Zustand wird gemerkt (<code>gedanken_fenster</code>).</td></tr>
+<tr><td><b>⏰ Wach halten</b></td><td>Lebenszeichen an den Ollama-Server + Standby-Sperre (siehe <a href="#s-f-wach">4.11</a>). Tooltip zeigt das letzte Lebenszeichen. Zustand wird gemerkt (<code>keepalive_enabled</code>).</td></tr>
+</tbody></table></div>
+
+<div class="blk"><h3 id="s-ui-felder"><span class="nr">3.2</span>Auswahlfelder</h3>
+<table><thead><tr><th>Feld</th><th>Werte</th><th>Wirkung</th></tr></thead><tbody>
+<tr><td><b>Modell</b></td><td>Modelle des aktiven Hosts (<code>/api/tags</code>)</td><td>Basismodell für „Senden“ und Basis für <code>ki-agent</code>. Liste wird alle 5 s abgeglichen; neue Modelle werden im Panel gemeldet. Für Werkzeuge ein werkzeugfähiges Modell wählen (qwen3, qwen2.5).</td></tr>
+<tr><td><b>Modus</b></td><td>Autonom (<code>auto</code>), Freigabe (<code>approve</code>), Smart (<code>smart_approve</code>), Nur Chat (<code>chat</code>)</td><td>Chat: „Nur Chat“ schaltet Werkzeuge ab; „Autonom“ führt Werkzeuge <b>ohne Dialog</b> aus; alle anderen fragen vor jeder ändernden Aktion. Goose: wird als <code>GOOSE_MODE</code> übergeben (siehe <a href="#s-goose-modi">7.3</a>).</td></tr>
+<tr><td><b>Temp</b></td><td>0.0 · 0.1 · 0.2 · 0.3 · 0.5 · 0.7 · 1.0</td><td>Zufälligkeit der Antworten. 0.2 = sachlich (Standard).</td></tr>
+<tr><td><b>Ctx</b></td><td>4096 · 8192 · 16384 · 32768</td><td>Kontextgröße in Token. <b>16384 empfohlen</b>: der Regeltext allein hat ca. 5200 Token, bei 4096 wurde er abgeschnitten (<a href="#f19">F19</a>). Größer = mehr (GPU-)Speicher.</td></tr>
+<tr><td><b>Host</b></td><td>Lokal · Colab GPU · Cloudflare Tunnel</td><td>Lokal = <code>127.0.0.1:11434</code>. Bei Colab/Cloudflare erscheint daneben das passende URL-Feld; <kbd>Enter</kbd> darin prüft den Host sofort. Fehlendes <code>https://</code> wird ergänzt.</td></tr>
+</tbody></table></div>
+
+<div class="blk"><h3 id="s-ui-schalter"><span class="nr">3.3</span>Schalter (Berechtigungen)</h3>
+<p>Schalter wirken erst nach <b>✔ Anwenden</b> dauerhaft (Ausnahme: „Maus“ und „Dateien“ gelten für „Senden“ sofort).</p>
+<table><thead><tr><th>Schalter</th><th>Schlüssel</th><th>Wirkung</th></tr></thead><tbody>
+<tr><td><b>Terminal</b></td><td><code>terminal_erlaubt</code></td><td>Aus → Goose läuft im Modus <code>chat</code> (führt keine Befehle aus).</td></tr>
+<tr><td><b>Shell</b></td><td><code>shell_rechte</code></td><td>Aus → „Autonom“/„Smart“ werden für Goose auf <code>approve</code> herabgestuft.</td></tr>
+<tr><td><b>Internet</b></td><td><code>internet_erlaubt</code></td><td>Aus → im Modelfile steht „(Kein Internetzugriff)“ statt der Ziele aus <code>scope.txt</code>. Rein über Anweisung, keine technische Sperre.</td></tr>
+<tr><td><b>Maus</b></td><td><code>maussteuerung_enabled</code></td><td>An (und <code>xdotool</code> vorhanden) → Chat-Modell bekommt das Werkzeug <code>maus</code>; Modelfile erhält „MAUSSTEUERUNG: Aktiviert“.</td></tr>
+<tr><td><b>Dateien</b></td><td><code>dateien_erlaubt</code></td><td>An → Chat-Modell bekommt das Werkzeug <code>dateien</code> (auflisten, Ordner anlegen, verschieben im Home-Ordner).</td></tr>
+<tr><td><b>SubAgent</b></td><td><code>subagent_enabled</code></td><td>Wird gespeichert; genutzt vom Einstellungsprogramm/der Goose-Erweiterung „zweitmeinung“ (Modell: <code>subagent_model</code>). Eye Chat selbst wertet ihn nicht aus.</td></tr>
+</tbody></table></div>
+
+<div class="blk"><h3 id="s-ui-eingabe"><span class="nr">3.4</span>Eingabezeile</h3>
+<table><thead><tr><th>Element</th><th>Funktion</th></tr></thead><tbody>
+<tr><td><b>Nachricht eingeben…</b></td><td>Text; <kbd>Enter</kbd> = Senden.</td></tr>
+<tr><td><b>Senden</b></td><td>Schickt den Text an das gewählte Modell (Streaming, Verlauf der letzten 20 Nachrichten, mit Werkzeugen 30). Während einer Antwort pulsiert die Pupille.</td></tr>
+<tr><td><b>🤖 Agent</b></td><td>Übergibt den Text als Aufgabe an Goose in einem neuen Terminalfenster (siehe <a href="#s-f-agent">4.7</a>).</td></tr>
+<tr><td><b>🎙</b></td><td>1. Klick: Mikrofonaufnahme startet (Knopf zeigt „■ Stop“). 2. Klick: Aufnahme endet, whisper.cpp transkribiert lokal, Text landet im Eingabefeld (nicht automatisch gesendet).</td></tr>
+<tr><td><b>Antwort vorlesen</b></td><td>Liest fertige Antworten über <code>spd-say</code> vor.</td></tr>
+</tbody></table></div>
+
+<div class="blk"><h3 id="s-ui-rec"><span class="nr">3.5</span>Aufnahme-Leiste</h3>
+<table><thead><tr><th>Element</th><th>Funktion</th></tr></thead><tbody>
+<tr><td><b>● REC</b></td><td>Startet <code>recordmydesktop --no-sound --fps 10</code>, Datei <code>aufnahmen/sitzung-JJJJ-MM-TT_hh-mm-ss.ogv</code>.</td></tr>
+<tr><td><b>⏸ / ▶</b></td><td>Pause/Fortsetzen (Signal SIGUSR1).</td></tr>
+<tr><td><b>⏹</b></td><td>Beendet die Aufnahme (SIGTERM); recordmydesktop kodiert danach noch kurz.</td></tr>
+<tr><td><b>00:00:00</b></td><td>Laufzeit ohne Pausen.</td></tr>
+<tr><td><b>▶ Letzte</b></td><td>Öffnet die neueste <code>.ogv</code> aus <code>aufnahmen/</code> oder dem Ordner <code>aufnahme_pfad</code>.</td></tr>
+</tbody></table></div>
+
+<div class="blk"><h3 id="s-ui-fuss"><span class="nr">3.6</span>Fußleiste</h3>
+<table><thead><tr><th>Element</th><th>Funktion</th></tr></thead><tbody>
+<tr><td><b>Chat leeren</b></td><td>Löscht Anzeige und Gesprächsverlauf (das Modell „vergisst“ den Chat).</td></tr>
+<tr><td><b>🖨 Drucken</b></td><td>Schreibt den Verlauf als HTML nach <code>/tmp/antinetz-chat-*.html</code> und öffnet ihn im Browser (Drucken dort, eigener Druckknopf).</td></tr>
+<tr><td><b>⚙ Einstellungen</b></td><td>Startet das Einstellungsprogramm <code>ki-einstellungen.py</code> (Sprache/Whisper-Modell, API-Modell, Subagent, Overlay …).</td></tr>
+<tr><td><b>✔ Anwenden</b></td><td>Speichert alle Felder und Schalter, gleicht das Modell mit dem Host ab und baut <code>ki-agent</code> neu (siehe <a href="#s-f-anwenden">4.5</a>).</td></tr>
+<tr><td><b>✕</b> (unten)</td><td>Beendet Eye Chat.</td></tr>
+</tbody></table></div>
+
+<div class="blk"><h3 id="s-ui-panel"><span class="nr">3.7</span>Ausgabe-Panel unter dem Auge</h3>
+<p>Zeigt Chat und alle Meldungen: <span style="color:#e63946"><b>Du:</b></span> eigene Nachrichten, <span style="color:#1e88c7"><b>KI:</b></span> Antworten, <i>[System]</i> Meldungen/Fehler, 🖱/📁 Werkzeugaktionen. Die Leiste <b>„▲ Ausgabe &amp; Meldungen einrollen“</b> / <b>„▼ … ausrollen“</b> klappt es ein und aus; der Zustand wird gespeichert (<code>panel_open</code>). Kommt bei eingerolltem Panel etwas Neues, erscheint <b>„● neu“</b>.</p>
+</div>
+</section>
+
+<!-- ============================================================ -->
+<section id="s-funk" data-idx="Denkmodus;thinking;think;Standby;Inhibitor;systemd-inhibit;Lebenszeichen;Chat;Streaming;keep_alive;Werkzeuge;tool calling;maus;xdotool;dateien;Freigabe-Dialog;Modellabgleich;Verbindungswächter;Anwenden;Modelfile;ollama create;Agent;goose run;Sprache;whisper;Aufnahme;Drucken;HTML">
+<h2><span class="nr">4</span>Funktionen im Detail</h2>
+
+<div class="blk"><h3 id="s-f-chat"><span class="nr">4.1</span>Chat (Senden)</h3>
+<ul>
+<li>Anfrage an <code>&lt;Host&gt;/api/chat</code> mit <code>stream: true</code>, <code>temperature</code> und <code>num_ctx</code> aus den Feldern, <code>keep_alive: 30m</code> (Modell bleibt 30 min im Speicher).</li>
+<li>Zeitlimit pro Anfrage: 180 s. Alle Anfragen senden einen Browser-User-Agent, weil Cloudflare die Python-Kennung teils abweist (<a href="#f08">F08</a>).</li>
+<li>Ohne Werkzeuge werden die letzten 20 Nachrichten mitgeschickt.</li>
+</ul></div>
+
+<div class="blk"><h3 id="s-f-tools"><span class="nr">4.2</span>Werkzeuge im Chat (tool calling)</h3>
+<ul>
+<li>Aktiv, wenn Modus ≠ „Nur Chat“ und Schalter „Maus“ bzw. „Dateien“ an.</li>
+<li>Bis zu <b>15 Werkzeug-Runden</b> pro Nachricht, danach Stopp mit Meldung (<a href="#f32">F32</a>).</li>
+<li>Bei Werkzeug-Anfragen wird <code>think: false</code> gesendet (qwen3 denkt sonst lange); lehnt ein Modell das mit HTTP 400 ab, wird ohne wiederholt (<a href="#f17">F17</a>).</li>
+<li><b>Ersatzweg:</b> Bleibt die Antwort ganz leer, beschreibt Eye Chat die Werkzeuge im Text und liest <code>&lt;tool_call&gt;{…}&lt;/tool_call&gt;</code>-Blöcke selbst aus (<a href="#f18">F18</a>).</li>
+<li>Der letzten Nutzernachricht werden (nur für diese Anfrage) Bildschirmmaße bzw. Home- und Benutzerordner angehängt, damit das Modell nicht rät.</li>
+</ul></div>
+
+<div class="blk"><h3 id="s-f-maus"><span class="nr">4.3</span>Werkzeug „maus“ (xdotool)</h3>
+<table><thead><tr><th>Aktion</th><th>Parameter</th><th>Freigabe nötig?*</th></tr></thead><tbody>
+<tr><td><code>move</code></td><td>x, y</td><td>ja</td></tr>
+<tr><td><code>click</code> / <code>rightclick</code> / <code>doubleclick</code></td><td>x, y (optional)</td><td>ja</td></tr>
+<tr><td><code>type</code></td><td>text (max. 500 Zeichen)</td><td>ja</td></tr>
+<tr><td><code>key</code></td><td>text, z. B. <code>Return</code>, <code>ctrl+c</code></td><td>ja</td></tr>
+<tr><td><code>scroll</code></td><td>richtung up/down, schritte 1–20</td><td>ja</td></tr>
+<tr><td><code>windowfocus</code></td><td>titel</td><td>ja</td></tr>
+<tr><td><code>getpos</code>, <code>getscreen</code>, <code>windowlist</code>, <code>wait</code> (max. 10 s)</td><td>–</td><td>nein (nur lesend)</td></tr>
+</tbody></table>
+<p>* Im Modus „Autonom“ entfällt jeder Dialog. xdotool wird ohne Shell aufgerufen (keine Befehlsinjektion).</p></div>
+
+<div class="blk"><h3 id="s-f-dateien"><span class="nr">4.4</span>Werkzeug „dateien“</h3>
+<table><thead><tr><th>Aktion</th><th>Wirkung</th><th>Freigabe*</th></tr></thead><tbody>
+<tr><td><code>liste</code> (pfad)</td><td>Ordnerinhalt mit Typ und Größe, max. 200 Einträge, versteckte ausgeblendet</td><td>nein</td></tr>
+<tr><td><code>ordner</code> (pfad)</td><td>legt Ordner an</td><td>ja</td></tr>
+<tr><td><code>verschiebe</code> (Liste quelle→ziel)</td><td>verschiebt bis zu 300 Dateien; <b>ein</b> Dialog zeigt alle geplanten Verschiebungen</td><td>ja</td></tr>
+</tbody></table>
+<p><b>Feste Grenzen:</b> nur innerhalb von <code>~</code>; keine versteckten Pfade (<code>~/.ssh</code>, <code>~/.config</code> …); Symlinks dürfen nicht hinausführen; Benutzerordner selbst (Bilder, Dokumente …) werden nicht verschoben; <b>kein Löschen</b>; nie überschreiben – bei Namensgleichheit „name (2).ext“.</p>
+<div class="tipp">Beispiel: „Sortiere meinen Download-Ordner in Bilder, Dokumente, Musik und Videos.“ → Modell listet, plant, Dialog „N Datei(en) verschieben?“ → Ja.</div></div>
+
+<div class="blk"><h3 id="s-f-anwenden"><span class="nr">4.5</span>Ablauf von „✔ Anwenden“</h3>
+<ol>
+<li>Prüft, ob bei Colab/Cloudflare eine URL eingetragen ist.</li>
+<li>Speichert Host (<code>ollama_host</code>, <code>host_type</code>, <code>colab_url</code>, <code>cloudflare_url</code>).</li>
+<li>Merkt das gewählte Modell, lädt die Modellliste des Hosts und prüft: fehlt das Modell, wird das erste brauchbare übernommen (nie <code>ki-agent</code> selbst) und gemeldet.</li>
+<li>Host nicht erreichbar → Host wird gemerkt, Modell und <code>ki-agent</code> bleiben unverändert.</li>
+<li>Speichert Modell, Modus, Temp, Ctx, alle Schalter, „Antwort vorlesen“ in <code>einstellungen.json</code>.</li>
+<li>Schreibt das <code>Modelfile</code> (<code>FROM</code> Basismodell, <code>num_ctx</code>, <code>temperature</code>, <code>SYSTEM</code> = regeln.txt + autorisierte Ziele + ggf. Maus-Hinweis + werkzeuge.txt).</li>
+<li>Führt im Hintergrund <code>OLLAMA_HOST=&lt;aktiver Host&gt; ollama create ki-agent -f Modelfile</code> aus (Zeitlimit 120 s) und meldet Erfolg/Fehler.</li>
+<li>Meldung: <code>Gespeichert: &lt;Modell&gt; | &lt;Modus&gt; | T=… Ctx=… | &lt;Host&gt;</code>.</li>
+</ol>
+<div class="warn">Mehrere offene Eye-Chat-Fenster: Jedes hält seine eigenen Feldwerte. „Anwenden“ in einem alten Fenster schreibt dessen alte Werte zurück (<a href="#f20">F20</a>). Immer nur ein Fenster benutzen bzw. nach Änderungen neu starten.</div></div>
+
+<div class="blk"><h3 id="s-f-waechter"><span class="nr">4.6</span>Statusprüfung und Verbindungswächter</h3>
+<p>Alle 5 s prüft ein Hintergrund-Thread den Host (blockiert die Oberfläche nicht). Bricht die Verbindung ab: „⚠ Verbindung zu … verloren (hh:mm). Colab-Laufzeit beendet oder neue Tunnel-URL?“. Kommt sie wieder: „✔ … wieder erreichbar (weg seit …)“.</p></div>
+
+<div class="blk"><h3 id="s-f-agent"><span class="nr">4.7</span>Aufgabe an Goose übergeben (🤖 Agent)</h3>
+<ol>
+<li>Text ins Eingabefeld, <b>🤖 Agent</b> klicken.</li>
+<li>Eye Chat schreibt ein privates Startskript (<code>/tmp/ki-eye-agent-*.sh</code>, Rechte 700, löscht sich selbst) und öffnet es mit <code>x-terminal-emulator</code>.</li>
+<li>Im Terminal: Arbeitsordner <code>&lt;KI_MODULE&gt;/ki-agent/workspace</code>, <code>GOOSE_MODE</code> = Modus aus den Einstellungen (durch Terminal/Shell-Schalter ggf. eingeschränkt), <code>OLLAMA_HOST</code> = aktiver Host, dann<br><code>goose run -s -t "&lt;Aufgabe&gt;" --system "&lt;regeln.txt + ethik.txt + scope.txt + Verweis auf werkzeuge.txt&gt;"</code></li>
+<li><code>-s</code> = interaktiv: nach der Aufgabe kannst du im Terminal weiterschreiben. Am Ende „Agent beendet – Fenster mit Enter schließen.“</li>
+</ol>
+<div class="hinweis">Die Regeln werden zusätzlich per <code>--system</code> übergeben, weil Goose einen eigenen System-Prompt verwendet und das <code>SYSTEM</code> aus dem Modelfile dort nicht sicher greift (<a href="#f22">F22</a>).</div></div>
+
+<div class="blk"><h3 id="s-f-sprache"><span class="nr">4.8</span>Sprache ein/aus</h3>
+<p><b>Eingabe:</b> <code>pw-record</code> nimmt 16 kHz mono WAV auf (Temp-Datei), <code>whisper-cli -m &lt;speech_model_path&gt; -l de</code> transkribiert lokal (Zeitlimit 180 s), die Temp-Datei wird danach gelöscht. Das Whisper-Modell wird im Einstellungsprogramm (Reiter „Sprache“) gewählt.<br>
+<b>Ausgabe:</b> <code>spd-say</code> liest die fertige Antwort vor (Zeitlimit 180 s).</p></div>
+
+<div class="blk"><h3 id="s-f-druck"><span class="nr">4.9</span>Drucken</h3>
+<p>Der Verlauf wird anhand der Farben in Rollen zerlegt (Du/KI/System), Markdown-Code wird als Festbreitenschrift gesetzt; Kopf mit Datum, Modell und Quelle. Helle Druckgestaltung, Datei <code>/tmp/antinetz-chat-*.html</code>, Öffnen per <code>xdg-open</code>.</p></div>
+
+<div class="blk"><h3 id="s-f-gedanken"><span class="nr">4.10</span>Gedankenverlauf (🧠 Seitenfenster)</h3>
+<p>Eigenes Fenster neben dem Auge (links, bei Platzmangel rechts). Es zeigt zu jeder Frage:</p>
+<table><thead><tr><th>Eintrag</th><th>Farbe</th><th>Herkunft</th></tr></thead><tbody>
+<tr><td><b>── Uhrzeit · Modell · Werkzeuge ──</b> + Frage</td><td>rot / weiß</td><td>beim Senden</td></tr>
+<tr><td><b>💭 Denkschritte</b></td><td>lila, kursiv</td><td>Ollama-Feld <code>message.thinking</code> oder <code>&lt;think&gt;…&lt;/think&gt;</code>-Blöcke im Text (werden aus dem Chat herausgenommen)</td></tr>
+<tr><td><b>→ Werkzeugaufruf</b> mit Argumenten</td><td>orange</td><td>Werkzeuge <code>maus</code> / <code>dateien</code></td></tr>
+<tr><td><b>← Ergebnis</b></td><td>grün</td><td>Rückgabe des Werkzeugs (gekürzt auf 800 Zeichen)</td></tr>
+<tr><td>Hinweise (Ersatzweg, kein Denkmodus, Fehler, „✔ Antwort fertig“)</td><td>grau</td><td>Eye Chat</td></tr>
+</tbody></table>
+<ul>
+<li><b>Denkmodus:</b> Solange das Fenster offen ist, sendet Eye Chat <code>think: true</code> – auch bei Werkzeug-Anfragen (dauert dann länger). Ist es zu, gilt das alte Verhalten (<code>think: false</code> bei Werkzeugen). Modelle ohne Denkmodus (z. B. mistral, qwen2.5) lehnen <code>think</code> mit HTTP 400 ab; Eye Chat wiederholt dann ohne und meldet das im Fenster.</li>
+<li><b>Mitlaufen</b> scrollt automatisch, <b>Leeren</b> löscht, <b>💾 Speichern</b> schreibt <code>gedanken/gedanken-JJJJ-MM-TT_hh-mm-ss.txt</code> (neben <code>aufnahmen/</code>).</li>
+<li>Schließen des Fensters (✕) blendet es nur aus; der Verlauf bleibt bis zum Beenden von Eye Chat erhalten (max. ca. 400 000 Zeichen, ältere Teile werden abgeschnitten).</li>
+<li><b>Goose</b> ist nicht angebunden: Seine Schritte stehen in seinem eigenen Terminalfenster.</li>
+</ul>
+<div class="hinweis">Die Denkschritte sind die Ausgabe des Modells vor der Antwort. Sie zeigen, wie es zur Antwort kommt, sind aber kein garantiert vollständiges oder wahrheitsgetreues Protokoll seiner Berechnung.</div></div>
+
+<div class="blk"><h3 id="s-f-wach"><span class="nr">4.11</span>Wach halten (⏰ Keep-Alive + Standby-Sperre)</h3>
+<ol>
+<li><b>Lebenszeichen:</b> alle <code>keepalive_intervall</code> Sekunden (Standard 120, erlaubt 30–1800) ein <code>POST /api/generate</code> ohne Prompt mit <code>keep_alive: 60m</code> für das gewählte Modell. Das erzeugt keinen Text, lädt das Modell aber bzw. hält es im (GPU-)Speicher – die erste Antwort nach einer Pause kommt dadurch schneller. Während einer laufenden Antwort wird ausgesetzt.</li>
+<li><b>Standby-Sperre:</b> ein logind-Inhibitor (<code>sleep</code>, Modus <code>block</code>, wie <code>systemd-inhibit</code>, ohne sudo). Der PC geht nicht in den Standby, solange Eye Chat läuft und der Schalter an ist. Bildschirmsperre und Bildschirmschoner bleiben erlaubt. Beim Ausschalten oder Beenden fällt die Sperre automatisch weg.</li>
+<li>Meldungen im Panel nur bei Zustandswechsel: „⏰ Wach halten an …“, „Lebenszeichen fehlgeschlagen“, „wieder OK“, „aus – Standby wieder erlaubt“.</li>
+</ol>
+<pre>systemd-inhibit --list | grep AnTiNeTz      <span class="k"># Kontrolle: ist die Standby-Sperre aktiv?</span></pre>
+<div class="warn"><b>Grenze bei Colab:</b> Colab misst „Inaktivität“ an der Bedienung des Notebooks im Browser, nicht am Netzverkehr zum Ollama-Server. Die Statusprüfung lief schon bisher alle 5 s über den Tunnel und hat das Trennen nicht verhindert. „Wach halten“ hilft dort, wo der PC in den Standby ging (dann schläft auch der Browser-Tab mit Colab); Colabs eigene Leerlauf- und Höchstlaufzeiten bleiben bestehen. Zuklappen des Laptops wird nicht gesperrt.</div></div>
+</section>
+
+<!-- ============================================================ -->
+<section id="s-einst" data-idx="einstellungen.json;Einstellungen;base_model;num_ctx;temperature;ollama_host;host_type;goose_mode;panel_open;speech_model_path;aufnahme_pfad;subagent_model;api_model;overlay">
+<h2><span class="nr">5</span>Einstellungen – Referenz (<code>einstellungen.json</code>)</h2>
+<p>Datei: <code>&lt;KI_MODULE&gt;/ki-agent/system/einstellungen.json</code>. Geschrieben von Eye Chat („Anwenden“, Panel-Schalter) und vom Einstellungsprogramm. Sicherungen: <code>einstellungen.json.bak-*</code>.</p>
+<table><thead><tr><th>Schlüssel</th><th>Typ / Werte</th><th>Standard</th><th>Bedeutung</th><th>Aktuell</th></tr></thead><tbody>
+<tr><td><code>base_model</code></td><td>Modellname</td><td>qwen2.5:3b</td><td>Basismodell für Chat und <code>ki-agent</code></td><td>qwen3:8b</td></tr>
+<tr><td><code>num_ctx</code></td><td>4096–32768</td><td>16384</td><td>Kontextgröße</td><td>16384</td></tr>
+<tr><td><code>temperature</code></td><td>0.0–1.0</td><td>0.2</td><td>Zufälligkeit</td><td>0.2</td></tr>
+<tr><td><code>ollama_host</code></td><td>URL</td><td>http://127.0.0.1:11434</td><td>aktiver Ollama-Server</td><td>Cloudflare-Tunnel</td></tr>
+<tr><td><code>host_type</code></td><td>local · colab · cloudflare</td><td>aus URL erraten</td><td>Auswahl im Feld „Host“</td><td>cloudflare</td></tr>
+<tr><td><code>colab_url</code> / <code>cloudflare_url</code></td><td>URL</td><td>–</td><td>gemerkte Tunnel-Adressen je Typ</td><td>gesetzt</td></tr>
+<tr><td><code>goose_mode</code></td><td>auto · approve · smart_approve · chat</td><td>approve (Goose) / auto (Feld)</td><td>Modus für Chat-Werkzeuge und Goose</td><td>approve – siehe <a href="#s-sicher">8</a></td></tr>
+<tr><td><code>terminal_erlaubt</code></td><td>bool</td><td>true</td><td>Schalter Terminal</td><td>true</td></tr>
+<tr><td><code>shell_rechte</code></td><td>bool</td><td>true</td><td>Schalter Shell</td><td>true</td></tr>
+<tr><td><code>internet_erlaubt</code></td><td>bool</td><td>true</td><td>Schalter Internet</td><td>true</td></tr>
+<tr><td><code>maussteuerung_enabled</code></td><td>bool</td><td>false</td><td>Schalter Maus</td><td>true</td></tr>
+<tr><td><code>dateien_erlaubt</code></td><td>bool</td><td>false</td><td>Schalter Dateien</td><td>true</td></tr>
+<tr><td><code>subagent_enabled</code></td><td>bool</td><td>false</td><td>Schalter SubAgent</td><td>true</td></tr>
+<tr><td><code>subagent_model</code></td><td>Modellname</td><td>–</td><td>Modell des Beraters „zweitmeinung“ (Einstellungsprogramm)</td><td>gesetzt</td></tr>
+<tr><td><code>speech_output_enabled</code></td><td>bool</td><td>false</td><td>„Antwort vorlesen“</td><td>false</td></tr>
+<tr><td><code>speech_model_path</code></td><td>Pfad zu GGML-Datei</td><td>–</td><td>Whisper-Modell für 🎙</td><td><b>nicht gesetzt</b></td></tr>
+<tr><td><code>aufnahme_pfad</code></td><td>Ordner</td><td>~/Videos</td><td>zusätzlicher Suchordner für „▶ Letzte“</td><td>gesetzt</td></tr>
+<tr><td><code>panel_open</code></td><td>bool</td><td>true</td><td>Ausgabe-Panel ausgerollt</td><td>true</td></tr>
+<tr><td><code>gedanken_fenster</code></td><td>bool</td><td>false</td><td>Seitenfenster „Gedankenverlauf“ offen</td><td>–</td></tr>
+<tr><td><code>keepalive_enabled</code></td><td>bool</td><td>false</td><td>„⏰ Wach halten“ an</td><td>–</td></tr>
+<tr><td><code>keepalive_intervall</code></td><td>Sekunden 30–1800</td><td>120</td><td>Abstand der Lebenszeichen (nur in der Datei einstellbar)</td><td>–</td></tr>
+<tr><td><code>api_model</code></td><td>Modellname</td><td>–</td><td>nur Einstellungsprogramm (API-Modell)</td><td>gesetzt</td></tr>
+<tr><td><code>overlay</code></td><td>{monitor, side, fraction}</td><td>–</td><td>nur Overlay-/Kontrollprogramm</td><td>gesetzt</td></tr>
+</tbody></table>
+</section>
+
+<!-- ============================================================ -->
+<section id="s-dateien" data-idx="Dateien;Pfade;Modelfile;regeln.txt;scope.txt;werkzeuge.txt;ethik.txt;aufnahmen;workspace;Sicherungen;bak">
+<h2><span class="nr">6</span>Dateien und Pfade</h2>
+<table><thead><tr><th>Datei / Ordner</th><th>Inhalt</th><th>Wer schreibt?</th></tr></thead><tbody>
+<tr><td><code>system/ki-chat.py</code></td><td>Eye Chat (Version 1.4)</td><td>–</td></tr>
+<tr><td><code>system/einstellungen.json</code></td><td>alle Einstellungen (<a href="#s-einst">5</a>)</td><td>Eye Chat, Einstellungsprogramm</td></tr>
+<tr><td><code>system/Modelfile</code></td><td>Bauplan für <code>ki-agent</code></td><td>Eye Chat bei „Anwenden“ (wird jedes Mal neu erzeugt)</td></tr>
+<tr><td><code>system/regeln.txt</code></td><td>feste Regeln (Deutsch, kein sudo, keine Secrets, Scope, Onion-Ausnahme, keine Selbständerung, Zweitmeinung gegen Schleifen)</td><td>nur du</td></tr>
+<tr><td><code>system/scope.txt</code></td><td>erlaubte Ziele für Scan-/Netzwerkwerkzeuge, eine Zeile pro Ziel</td><td>nur du</td></tr>
+<tr><td><code>system/werkzeuge.txt</code></td><td>installierte Werkzeuge in 14 Kategorien + Entscheidungshilfe + Desktop-Steuerung</td><td>nur du</td></tr>
+<tr><td><code>system/ethik.txt</code></td><td>ethische Grundsätze (an Goose übergeben)</td><td>nur du</td></tr>
+<tr><td><code>system/ki-einstellungen.py</code></td><td>Einstellungsprogramm (⚙)</td><td>–</td></tr>
+<tr><td><code>system/zweitmeinung-mcp.py</code></td><td>Goose-Erweiterung „Zweitmeinung“ (beratender Subagent)</td><td>–</td></tr>
+<tr><td><code>system/ki-chat.py.bak … .bak7</code></td><td>Zwischenstände der Entwicklung (.bak = Original vor allen Änderungen)</td><td>–</td></tr>
+<tr><td><code>gedanken/</code></td><td>gespeicherte Gedankenverläufe <code>gedanken-*.txt</code></td><td>💾 Speichern im Seitenfenster</td></tr>
+<tr><td><code>aufnahmen/</code></td><td>Bildschirmaufnahmen <code>sitzung-*.ogv</code></td><td>● REC</td></tr>
+<tr><td><code>workspace/</code></td><td>Arbeitsordner für Goose</td><td>Goose</td></tr>
+<tr><td><code>~/.config/goose/config.yaml</code></td><td>Goose-Konfiguration (<a href="#s-goose-config">7.1</a>)</td><td>du / Einstellungsprogramm</td></tr>
+<tr><td><code>~/.local/share/goose/sessions/</code></td><td>Goose-Sitzungen</td><td>Goose</td></tr>
+<tr><td><code>&lt;KI_MODULE&gt;/antinetz-eye-chat/</code></td><td>Git-Repo (GitHub), README, CHANGELOG, LICENSE (MIT)</td><td>–</td></tr>
+</tbody></table>
+</section>
+
+<!-- ============================================================ -->
+<section id="s-goose" data-idx="Goose;config.yaml;GOOSE_PROVIDER;GOOSE_MODEL;GOOSE_MODE;OLLAMA_HOST;Telemetrie;Erweiterungen;extensions;developer;tom;zweitmeinung;scheduler;summon;Modi;approve;smart_approve;auto;chat;goose run;Sitzungen">
+<h2><span class="nr">7</span>Goose</h2>
+
+<div class="blk"><h3 id="s-goose-config"><span class="nr">7.1</span>Konfiguration <code>~/.config/goose/config.yaml</code></h3>
+<table><thead><tr><th>Schlüssel</th><th>Wert hier</th><th>Bedeutung</th></tr></thead><tbody>
+<tr><td><code>GOOSE_PROVIDER</code></td><td>ollama</td><td>Modellanbieter</td></tr>
+<tr><td><code>GOOSE_MODEL</code></td><td>ki-agent</td><td>das von Eye Chat gebaute Modell</td></tr>
+<tr><td><code>OLLAMA_HOST</code></td><td>Tunnel-Adresse (derzeit gleich wie in Eye Chat)</td><td>Server, wenn Goose <i>ohne</i> Eye Chat gestartet wird. Beim Start über „🤖 Agent“ setzt Eye Chat <code>OLLAMA_HOST</code> selbst.</td></tr>
+<tr><td><code>GOOSE_MODE</code></td><td>approve</td><td>Standardmodus bei direktem Start</td></tr>
+<tr><td><code>GOOSE_TELEMETRY_ENABLED</code></td><td>false</td><td>keine Telemetrie</td></tr>
+</tbody></table>
+<p>Das Einstellungsprogramm setzt <code>GOOSE_MODEL</code> und <code>OLLAMA_HOST</code> beim Übernehmen eines Modells; Eye Chat ändert die Goose-Datei bewusst nicht.</p></div>
+
+<div class="blk"><h3 id="s-goose-ext"><span class="nr">7.2</span>Erweiterungen</h3>
+<table><thead><tr><th>Erweiterung</th><th>Status</th><th>Zweck</th></tr></thead><tbody>
+<tr><td>developer</td><td><span class="tag t-ok">an</span></td><td>Dateien schreiben/bearbeiten, Shell-Befehle ausführen</td></tr>
+<tr><td>tom (Top Of Mind)</td><td><span class="tag t-ok">an</span></td><td>eigenen Kontext in jede Runde einfügen</td></tr>
+<tr><td>zweitmeinung (stdio, <code>zweitmeinung-mcp.py</code>)</td><td><span class="tag t-ok">an</span></td><td>beratender Subagent ohne Werkzeuge: Rollen „kritiker“, „alternativen“, „vereinfacher“, „sicherheit“; Zeitlimit 1800 s</td></tr>
+<tr><td>scheduler</td><td><span class="tag t-off">aus</span></td><td>geplante Jobs – bewusst aus (keine Hintergrundjobs)</td></tr>
+<tr><td>extensionmanager</td><td><span class="tag t-off">aus</span></td><td>Selbsterweiterung – bewusst aus</td></tr>
+<tr><td>apps</td><td><span class="tag t-off">aus</span></td><td>eigene Goose-Apps</td></tr>
+<tr><td>summon</td><td><span class="tag t-off">aus</span></td><td>Subagenten mit Werkzeugen</td></tr>
+<tr><td>analyze</td><td><span class="tag t-off">aus</span></td><td>Code-Analyse (tree-sitter)</td></tr>
+</tbody></table></div>
+
+<div class="blk"><h3 id="s-goose-modi"><span class="nr">7.3</span>Modi</h3>
+<table><thead><tr><th>Modus</th><th>Feld in Eye Chat</th><th>Goose</th><th>Chat-Werkzeuge</th></tr></thead><tbody>
+<tr><td><code>approve</code></td><td>Freigabe</td><td>jeder Werkzeugaufruf braucht deine Bestätigung im Terminal</td><td>Dialog vor jeder ändernden Aktion</td></tr>
+<tr><td><code>smart_approve</code></td><td>Smart</td><td>nur riskante Aufrufe fragen</td><td>wie Freigabe</td></tr>
+<tr><td><code>auto</code></td><td>Autonom</td><td>führt alles <b>ohne Rückfrage</b> aus</td><td>kein Dialog</td></tr>
+<tr><td><code>chat</code></td><td>Nur Chat</td><td>keine Befehle</td><td>keine Werkzeuge</td></tr>
+</tbody></table>
+<p>Einschränkung durch Schalter: Terminal aus → <code>chat</code>; Shell aus → <code>auto</code>/<code>smart_approve</code> werden zu <code>approve</code>.</p></div>
+
+<div class="blk"><h3 id="s-goose-manuell"><span class="nr">7.4</span>Goose direkt benutzen</h3>
+<pre>goose session                          <span class="k"># interaktive Sitzung (Modus aus config.yaml)</span>
+goose session -r                       <span class="k"># letzte Sitzung fortsetzen</span>
+goose run -t "Aufgabe" -s              <span class="k"># Aufgabe starten, danach interaktiv weiter</span>
+GOOSE_MODE=approve goose session       <span class="k"># Modus nur für diesen Start</span>
+goose configure                        <span class="k"># Provider/Modell/Erweiterungen ändern</span>
+goose run --help                       <span class="k"># alle Optionen (--max-turns, --debug, --stats …)</span></pre></div>
+</section>
+
+<!-- ============================================================ -->
+<section id="s-sicher" data-idx="Sicherheit;Grenzen;Scope;Autonom;Freigabe;Tunnel;Datenschutz;Regeln">
+<h2><span class="nr">8</span>Sicherheit und Grenzen</h2>
+<div class="tipp"><b>Aktueller Stand (23.12.2026):</b> <code>goose_mode: approve</code> („Freigabe“). Um 03:59 hatte ein altes Eye-Chat-Fenster per „Anwenden“ „Autonom“ gespeichert; das ist zurückgestellt (Sicherung <code>einstellungen.json.bak4-2026-12-23</code>). Alte Fenster neu starten (<a href="#f39">F39</a>, <a href="#f20">F20</a>).</div>
+<div class="warn">Im Modus <b>„Autonom“</b> führen Chat-Werkzeuge (Maus, Dateien) <b>ohne Dialog</b> aus, und „🤖 Agent“ startet Goose mit <code>GOOSE_MODE=auto</code> – Goose führt Befehle dann <b>ohne Freigabe</b> aus, obwohl der Tooltip „dort gibst du jeden Befehl frei“ sagt. Empfehlung: immer „Freigabe“.</div>
+<ul>
+<li>Die Regeln (kein sudo, keine Secrets, nur Ziele aus <code>scope.txt</code> …) sind <b>Anweisungen an das Modell</b>, keine technische Sperre. Technische Grenzen haben nur das Datei-Werkzeug (Home-Ordner, kein Löschen) und die Freigabe-Dialoge.</li>
+<li>„Senden“ benutzt das Basismodell – dort gelten die Regeln aus dem Modelfile nicht. Für Aufgaben mit Befehlen „🤖 Agent“ benutzen.</li>
+<li>Goose läuft unter deinem Benutzer <code>&lt;BENUTZER&gt;</code> ohne sudo; Hintergrundjobs und Selbsterweiterung sind in der Goose-Config abgeschaltet.</li>
+<li>Tunnel-Adressen sind wie ein offener Zugang zu deinem Ollama-Server – nicht weitergeben, nicht ins Repo.</li>
+<li>Neue Scan-Ziele nur mit schriftlicher Erlaubnis in <code>scope.txt</code> eintragen.</li>
+</ul>
+</section>
+
+<!-- ============================================================ -->
+<section id="s-aufgaben" data-idx="Anleitungen;Tunnel wechseln;Modell wechseln;Ordner sortieren;Aufgabe an Goose;Sprache einrichten">
+<h2><span class="nr">9</span>Häufige Aufgaben – Schritt für Schritt</h2>
+<div class="blk"><h3 id="a-tunnel"><span class="nr">9.1</span>Neue Tunnel-URL eintragen</h3>
+<ol><li>Host „Cloudflare Tunnel“ bzw. „Colab GPU“ wählen.</li><li>Neue URL ins Feld, <kbd>Enter</kbd> → „Host geprüft: N Modell(e)“.</li><li>✔ Anwenden.</li><li>Für Goose ohne Eye Chat zusätzlich im Einstellungsprogramm übernehmen (setzt <code>OLLAMA_HOST</code> in <code>config.yaml</code>).</li></ol></div>
+<div class="blk"><h3 id="a-modell"><span class="nr">9.2</span>Modell wechseln</h3>
+<ol><li>Falls nötig auf dem Server <code>ollama pull &lt;modell&gt;</code> – erscheint nach ≤ 5 s im Feld.</li><li>Modell wählen, Ctx 16384, ✔ Anwenden → <code>ki-agent</code> wird neu gebaut.</li></ol></div>
+<div class="blk"><h3 id="a-ordner"><span class="nr">9.3</span>Ordner aufräumen lassen</h3>
+<ol><li>Schalter „Dateien“ an, Modus „Freigabe“, werkzeugfähiges Modell (qwen3:8b).</li><li>Schreiben: „Sortiere ~/Downloads nach Bilder, Dokumente, Musik, Videos.“</li><li>Dialog prüfen → Ja. Ergebnis „📁 N verschoben“ im Panel.</li></ol></div>
+<div class="blk"><h3 id="a-goose"><span class="nr">9.4</span>Aufgabe mit Befehlen an Goose</h3>
+<ol><li>Modus „Freigabe“, Terminal-Schalter an, ✔ Anwenden.</li><li>Aufgabe eintippen, „🤖 Agent“.</li><li>Im Terminal jeden Befehl prüfen und freigeben.</li></ol></div>
+<div class="blk"><h3 id="a-sprache"><span class="nr">9.5</span>Spracheingabe einrichten</h3>
+<ol><li>whisper.cpp bauen: <code>git clone https://github.com/ggml-org/whisper.cpp &amp;&amp; cd whisper.cpp &amp;&amp; cmake -B build &amp;&amp; cmake --build build -j</code></li><li><code>build/bin/whisper-cli</code> nach <code>~/.local/bin/</code> kopieren.</li><li>Modell laden: <code>sh ./models/download-ggml-model.sh base</code> (oder <code>small</code> für besseres Deutsch).</li><li>⚙ Einstellungen → Reiter „Sprache“ → GGML-Datei wählen.</li></ol></div>
+</section>
+
+<!-- ============================================================ -->
+<section id="s-fehler" data-idx="Fehlerprotokoll;Fehler;Ursache;Lösung;Troubleshooting">
+<h2><span class="nr">10</span>Fehlerprotokoll – Ursache und Lösung</h2>
+<p>Legende: <span class="tag t-ok">behoben</span> im Code beseitigt · <span class="tag t-bed">Bedienung</span> tritt im Betrieb auf, Lösung durch dich · <span class="tag t-off">offen</span> derzeit vorhanden.</p>
+
+<h3 id="s-fehler-code"><span class="nr">10.1</span>Behobene Programmfehler</h3>
+
+<div class="err" id="f01"><h3><span class="id">F01</span>Chat im Auge zu eng <span class="tag t-ok">behoben 1.0</span></h3><dl>
+<dt>Symptom</dt><dd>Chatverlauf hatte in der Augenform kaum Platz, Fehlermeldungen schwer lesbar.</dd>
+<dt>Ursache</dt><dd>Chat-Textfeld lag mitten im Auge zwischen den Bedienelementen.</dd>
+<dt>Lösung</dt><dd>Eigenes ein-/ausrollbares Ausgabe-Panel unter dem Auge; Mitte zeigt die Iris.</dd></dl></div>
+
+<div class="err" id="f02"><h3><span class="id">F02</span>Kein Minimieren möglich <span class="tag t-ok">behoben 1.0</span></h3><dl>
+<dt>Ursache</dt><dd>Fenster ohne Rahmen (<code>set_decorated(False)</code>), nur ✕ vorhanden.</dd>
+<dt>Lösung</dt><dd>Knopf „_“ im Kopf ruft <code>iconify()</code> auf.</dd></dl></div>
+
+<div class="err" id="f03"><h3><span class="id">F03</span>Fenster schwer verschiebbar <span class="tag t-ok">behoben 1.0</span></h3><dl>
+<dt>Ursache</dt><dd>Nur der schmale Kopfschriftzug reagierte auf Ziehen.</dd>
+<dt>Lösung</dt><dd>Griffleiste 0,5 cm (19 px) oben am Auge mit <code>begin_move_drag</code>.</dd></dl></div>
+
+<div class="err" id="f04"><h3><span class="id">F04</span>Panel und Griffleiste oben links gezeichnet / nicht klickbar <span class="tag t-ok">behoben 1.0</span></h3><dl>
+<dt>Symptom</dt><dd>Rahmen erschien in der linken oberen Ecke, das eigentliche Panel war unsichtbar.</dd>
+<dt>Ursache</dt><dd><code>get_allocation()</code> eines Gtk.Overlay-Kindes ist relativ zu dessen eigenem Fenster (0,0), nicht zum Hauptfenster; Form-Region und Zeichnung lagen dadurch falsch.</dd>
+<dt>Lösung</dt><dd>Koordinaten mit <code>translate_coordinates(self, 0, 0)</code> ins Hauptfenster umrechnen.</dd></dl></div>
+
+<div class="err" id="f05"><h3><span class="id">F05</span>Fenster 1396 px hoch <span class="tag t-ok">behoben 1.0</span></h3><dl>
+<dt>Ursache</dt><dd>Die bevorzugte Höhe des Panels enthält schon den oberen Abstand; er wurde doppelt addiert.</dd>
+<dt>Lösung</dt><dd>Gesamthöhe = bevorzugte Höhe + 4 px (offen ≈ 848 px, eingerollt 650 px).</dd></dl></div>
+
+<div class="err" id="f06"><h3><span class="id">F06</span>Modell nach Quellwechsel nicht angeglichen <span class="tag t-ok">behoben 1.0</span></h3><dl>
+<dt>Symptom</dt><dd>Nach Wechsel der Quelle und „Anwenden“ Fehler mit falschem Modell, nicht konfigurierbar.</dd>
+<dt>Ursache</dt><dd><code>base_model</code> blieb auf einem Modell stehen, das der neue Host nicht hatte; die Liste wurde nicht gegengeprüft.</dd>
+<dt>Lösung</dt><dd>Gewähltes Modell vor dem Neuladen merken, mit der Hostliste abgleichen, sonst erstes brauchbares Modell übernehmen und melden.</dd></dl></div>
+
+<div class="err" id="f07"><h3><span class="id">F07</span>ki-agent wurde nur lokal gebaut <span class="tag t-ok">behoben 1.0</span></h3><dl>
+<dt>Ursache</dt><dd><code>ollama create</code> lief nur bei lokalem Host und ohne Ziel-Host.</dd>
+<dt>Lösung</dt><dd>Neubau gegen den aktiven Host (<code>OLLAMA_HOST</code>), im Hintergrund, mit Erfolgs-/Fehlermeldung.</dd></dl></div>
+
+<div class="err" id="f08"><h3><span class="id">F08</span>Cloudflare-Tunnel antwortet mit 403 / keine Modelle <span class="tag t-ok">behoben 1.0</span></h3><dl>
+<dt>Ursache</dt><dd>Cloudflare weist die Standard-Kennung <code>Python-urllib</code> teilweise ab.</dd>
+<dt>Lösung</dt><dd>Alle Anfragen senden <code>User-Agent: Mozilla/5.0 (AnTiNeTz Eye Chat)</code>.</dd></dl></div>
+
+<div class="err" id="f09"><h3><span class="id">F09</span>Footer-Knöpfe von der Augenkontur abgeschnitten <span class="tag t-ok">behoben 1.0</span></h3><dl>
+<dt>Ursache</dt><dd>Der neue Knopf „🖨 Drucken“ verbreiterte die unterste Zeile; dort ist das Auge schmal.</dd>
+<dt>Lösung</dt><dd>Untere Zeilen 22 px höher gesetzt, Abstände verkleinert.</dd></dl></div>
+
+<div class="err" id="f10"><h3><span class="id">F10</span>Falsches Startmodell (ki-agent ausgewählt) <span class="tag t-ok">behoben 1.0</span></h3><dl>
+<dt>Ursache</dt><dd>Fehlte das gespeicherte Modell, wurde das alphabetisch erste (<code>ki-agent:latest</code>) gewählt, die Meldung nannte aber das gespeicherte.</dd>
+<dt>Lösung</dt><dd>Gleiche Auswahllogik wie beim Hostwechsel, <code>ki-agent</code> nie als Notlösung, Hinweis im Panel.</dd></dl></div>
+
+<div class="err" id="f11"><h3><span class="id">F11</span>Host offline: Platzhalter statt Modell <span class="tag t-ok">behoben 1.0</span></h3><dl>
+<dt>Lösung</dt><dd>Ist der Host beim Start nicht erreichbar, wird das gespeicherte Modell angezeigt.</dd></dl></div>
+
+<div class="err" id="f12"><h3><span class="id">F12</span>Statuspunkte erst nach 5 Sekunden <span class="tag t-ok">behoben 1.0</span></h3><dl>
+<dt>Lösung</dt><dd>Erste Statusprüfung sofort beim Start.</dd></dl></div>
+
+<div class="err" id="f13"><h3><span class="id">F13</span>Später geladene Modelle fehlten in der Liste <span class="tag t-ok">behoben 1.1</span></h3><dl>
+<dt>Ursache</dt><dd>Modellliste wurde nur beim Start/Hostwechsel/Anwenden geladen.</dd>
+<dt>Lösung</dt><dd>Abgleich alle 5 s im Hintergrund, Auswahl bleibt, neue Modelle werden gemeldet.</dd></dl></div>
+
+<div class="err" id="f14"><h3><span class="id">F14</span>Oberfläche friert bei langsamem Tunnel ein <span class="tag t-ok">behoben 1.1</span></h3><dl>
+<dt>Ursache</dt><dd>Netzabfragen liefen im GUI-Thread.</dd>
+<dt>Lösung</dt><dd>Statusprüfung in einem Hintergrund-Thread; <code>ollama create</code> ebenfalls im Hintergrund.</dd></dl></div>
+
+<div class="err" id="f15"><h3><span class="id">F15</span>Chat führte keine Aufgaben aus <span class="tag t-ok">behoben 1.2</span></h3><dl>
+<dt>Ursache</dt><dd>„Senden“ ist reiner Chat mit Ollama ohne Befehlsausführung.</dd>
+<dt>Lösung</dt><dd>Knopf „🤖 Agent“ übergibt die Aufgabe an Goose im Terminal.</dd></dl></div>
+
+<div class="err" id="f16"><h3><span class="id">F16</span>Maus ließ sich nicht steuern <span class="tag t-ok">behoben 1.3</span></h3><dl>
+<dt>Lösung</dt><dd>Werkzeug <code>maus</code> (xdotool) mit Freigabe-Dialog und Bildschirmmaßen in der Anfrage.</dd></dl></div>
+
+<div class="err" id="f17"><h3><span class="id">F17</span>HTTP 400 bzw. sehr lange „Denkpausen“ bei Werkzeugen <span class="tag t-ok">behoben 1.3</span></h3><dl>
+<dt>Ursache</dt><dd>qwen3 denkt standardmäßig lange; Modelle ohne Denkmodus lehnen <code>think</code> mit 400 ab.</dd>
+<dt>Lösung</dt><dd><code>think: false</code> senden, bei 400 automatisch ohne wiederholen.</dd></dl></div>
+
+<div class="err" id="f18"><h3><span class="id">F18</span>Leere Antworten bei Werkzeug-Anfragen <span class="tag t-ok">behoben 1.4</span></h3><dl>
+<dt>Ursache</dt><dd>Ollama 0.40 verschluckt teils gültige Werkzeugaufrufe von qwen3.</dd>
+<dt>Lösung</dt><dd>Ersatzweg: Werkzeuge im Text beschreiben, <code>&lt;tool_call&gt;</code>-Blöcke selbst auslesen.</dd></dl></div>
+
+<div class="err" id="f19"><h3><span class="id">F19</span>Agent kannte Regeln nur teilweise (Regeltext abgeschnitten) <span class="tag t-ok">behoben 23.12.</span></h3><dl>
+<dt>Symptom</dt><dd>ki-agent ignorierte Teile der Regeln (z. B. Grenzen der Onion-Suche).</dd>
+<dt>Ursache</dt><dd><code>num_ctx 4096</code>: Ollama verarbeitete nur ca. 2050 von 5185 Token des System-Texts.</dd>
+<dt>Lösung</dt><dd>Ctx auf 16384, <code>ki-agent</code> neu gebaut; Standard im Programm ist jetzt 16384.</dd></dl></div>
+
+<div class="err" id="f22"><h3><span class="id">F22</span>Goose beachtete die Modelfile-Regeln nicht sicher <span class="tag t-ok">behoben 1.2</span></h3><dl>
+<dt>Ursache</dt><dd>Goose schickt einen eigenen System-Prompt; das <code>SYSTEM</code> des Modelfiles greift dann nicht verlässlich.</dd>
+<dt>Lösung</dt><dd>„🤖 Agent“ übergibt regeln.txt, ethik.txt und scope.txt zusätzlich per <code>--system</code>. Bei direktem Goose-Start (ohne Eye Chat) fehlt das – dafür ggf. eine <code>.goosehints</code>-Datei im Arbeitsordner anlegen.</dd></dl></div>
+
+<h3 id="s-fehler-betrieb"><span class="nr">10.2</span>Meldungen im Betrieb</h3>
+
+<div class="err" id="f20"><h3><span class="id">F20</span>Einstellungen springen nach „Anwenden“ auf alte Werte zurück <span class="tag t-bed">Bedienung</span></h3><dl>
+<dt>Ursache</dt><dd>Ein älteres, noch offenes Eye-Chat-Fenster hält seine alten Feldwerte (z. B. Ctx 4096, Autonom) und schreibt sie bei „Anwenden“ zurück.</dd>
+<dt>Lösung</dt><dd>Alle Eye-Chat-Fenster schließen, einmal neu starten, nur ein Fenster benutzen. Prüfen: <code>pgrep -af ki-chat.py</code>.</dd></dl></div>
+
+<div class="err" id="f21"><h3><span class="id">F21</span>Goose nutzt anderen Server als Eye Chat <span class="tag t-bed">Bedienung</span></h3><dl>
+<dt>Ursache</dt><dd><code>OLLAMA_HOST</code> in <code>~/.config/goose/config.yaml</code> wird nur vom Einstellungsprogramm geändert, nicht von Eye Chat. Nach Tunnelwechsel kann Goose (direkt gestartet) einen veralteten Tunnel und ein altes <code>ki-agent</code> nutzen.</dd>
+<dt>Lösung</dt><dd>Über „🤖 Agent“ starten (setzt den Host selbst) oder im Einstellungsprogramm das Modell übernehmen. Stand 23.12.: beide Adressen gleich.</dd></dl></div>
+
+<div class="err" id="f23"><h3><span class="id">F23</span>„⚠ Verbindung zu … verloren“ / „Keine Verbindung zum Host!“ <span class="tag t-bed">Bedienung</span></h3><dl>
+<dt>Ursache</dt><dd>Colab-Laufzeit beendet, cloudflared gestoppt oder neue Quick-Tunnel-URL.</dd>
+<dt>Lösung</dt><dd>Colab/Tunnel neu starten, neue URL eintragen, <kbd>Enter</kbd>, „Anwenden“. Modell und ki-agent werden bei fehlender Verbindung nicht verändert.</dd></dl></div>
+
+<div class="err" id="f36"><h3><span class="id">F36</span>Host „Lokal“: Keine Verbindung zu http://127.0.0.1:11434 <span class="tag t-bed">Bedienung</span></h3><dl>
+<dt>Ursache</dt><dd>Lokaler Ollama-Dienst läuft nicht.</dd>
+<dt>Lösung</dt><dd><code>systemctl status ollama</code>; starten mit <code>sudo systemctl start ollama</code> (selbst ausführen) oder <code>ollama serve</code>.</dd></dl></div>
+
+<div class="err" id="f24"><h3><span class="id">F24</span>„whisper.cpp fehlt. Installiere whisper-cli …“ <span class="tag t-off">offen</span></h3><dl>
+<dt>Ursache</dt><dd><code>whisper-cli</code>/<code>whisper-cpp</code> ist auf diesem Rechner nicht installiert.</dd>
+<dt>Lösung</dt><dd>Siehe <a href="#a-sprache">9.5</a>.</dd></dl></div>
+
+<div class="err" id="f25"><h3><span class="id">F25</span>„Kein lokales Whisper-Modell konfiguriert“ <span class="tag t-off">offen</span></h3><dl>
+<dt>Ursache</dt><dd><code>speech_model_path</code> fehlt oder zeigt auf keine Datei.</dd>
+<dt>Lösung</dt><dd>⚙ Einstellungen → „Sprache“ → GGML-Modell wählen.</dd></dl></div>
+
+<div class="err" id="f26"><h3><span class="id">F26</span>„Keine Audiodaten aufgenommen“ / „Mikrofonaufnahme wurde unerwartet beendet“ <span class="tag t-bed">Bedienung</span></h3><dl>
+<dt>Ursache</dt><dd>Kein/stummgeschaltetes Mikrofon, PipeWire-Problem oder zu kurze Aufnahme.</dd>
+<dt>Lösung</dt><dd>Mikrofon in <code>pavucontrol</code> prüfen; Test: <code>pw-record --rate 16000 --channels 1 /tmp/t.wav</code>.</dd></dl></div>
+
+<div class="err" id="f27"><h3><span class="id">F27</span>„Antwortausgabe benoetigt den Befehl spd-say“ / Vorlesen fehlgeschlagen <span class="tag t-bed">Bedienung</span></h3><dl>
+<dt>Lösung</dt><dd><code>sudo apt install speech-dispatcher</code>; Test: <code>spd-say "Hallo"</code>.</dd></dl></div>
+
+<div class="err" id="f28"><h3><span class="id">F28</span>Modell benutzt die Maus nicht <span class="tag t-bed">Bedienung</span></h3><dl>
+<dt>Ursache</dt><dd>Werkzeug wird nur angeboten, wenn Schalter „Maus“ an, Modus ≠ „Nur Chat“ und <code>xdotool</code> installiert.</dd>
+<dt>Lösung</dt><dd>Bedingungen prüfen; werkzeugfähiges Modell wählen.</dd></dl></div>
+
+<div class="err" id="f29"><h3><span class="id">F29</span>„Agent: 'goose' nicht gefunden“ / „kein Terminalprogramm“ <span class="tag t-bed">Bedienung</span></h3><dl>
+<dt>Lösung</dt><dd>Goose installieren (<a href="#s-inst-goose">2.3</a>); Terminal: <code>update-alternatives --display x-terminal-emulator</code>.</dd></dl></div>
+
+<div class="err" id="f30"><h3><span class="id">F30</span>„ollama create fehlgeschlagen“ / „Zeitlimit (120 s)“ / „ollama-CLI nicht gefunden“ <span class="tag t-bed">Bedienung</span></h3><dl>
+<dt>Ursache</dt><dd>Host weg, Basismodell fehlt auf dem Host, langsamer Tunnel oder keine lokale ollama-CLI.</dd>
+<dt>Lösung</dt><dd>Verbindung prüfen, auf dem Host <code>ollama list</code>, erneut „Anwenden“. Manuell: <code>OLLAMA_HOST=&lt;URL&gt; ollama create ki-agent -f system/Modelfile</code>.</dd></dl></div>
+
+<div class="err" id="f37"><h3><span class="id">F37</span>„'ki-agent' ist selbst das Agenten-Modell – kein Neubau“ <span class="tag t-bed">Bedienung</span></h3><dl>
+<dt>Ursache</dt><dd>Als Basismodell wurde <code>ki-agent</code> gewählt (<code>FROM ki-agent</code> wäre rekursiv).</dd>
+<dt>Lösung</dt><dd>Ein echtes Basismodell (z. B. qwen3:8b) wählen und „Anwenden“.</dd></dl></div>
+
+<div class="err" id="f31"><h3><span class="id">F31</span>„Das Modell hat weder geantwortet noch ein Werkzeug benutzt“ <span class="tag t-bed">Bedienung</span></h3><dl>
+<dt>Ursache</dt><dd>Modell kann kein tool calling.</dd>
+<dt>Lösung</dt><dd>qwen3 oder qwen2.5 verwenden, oder Schalter Maus/Dateien aus.</dd></dl></div>
+
+<div class="err" id="f32"><h3><span class="id">F32</span>„Werkzeuge: Höchstzahl an Schritten erreicht, gestoppt.“ <span class="tag t-bed">Bedienung</span></h3><dl>
+<dt>Ursache</dt><dd>Mehr als 15 Werkzeug-Runden für eine Nachricht (Modell dreht sich im Kreis).</dd>
+<dt>Lösung</dt><dd>Aufgabe kleiner formulieren, „Chat leeren“, erneut senden.</dd></dl></div>
+
+<div class="err" id="f33"><h3><span class="id">F33</span>„📁 Abgelehnt: … ausserhalb des Home-Ordners / versteckte Ordner gesperrt / ist ein Benutzerordner“ <span class="tag t-bed">Bedienung</span></h3><dl>
+<dt>Ursache</dt><dd>Gewollte Schutzgrenze des Datei-Werkzeugs.</dd>
+<dt>Lösung</dt><dd>Nur Pfade unter <code>~</code> ohne Punkt-Ordner verwenden; Benutzerordner selbst bleiben stehen, nur ihr Inhalt wird verschoben.</dd></dl></div>
+
+<div class="err" id="f34"><h3><span class="id">F34</span>„Einstellungsprogramm fehlt: ki-einstellungen.py“ <span class="tag t-bed">Bedienung</span></h3><dl>
+<dt>Ursache</dt><dd>Bei einer GitHub-Installation ist das Einstellungsprogramm nicht enthalten.</dd>
+<dt>Lösung</dt><dd>Einstellungen direkt in <code>einstellungen.json</code> pflegen oder <code>ki-einstellungen.py</code> neben <code>ki-chat.py</code> legen.</dd></dl></div>
+
+<div class="err" id="f35"><h3><span class="id">F35</span>„Keine Aufnahme gefunden“ / „Aufnahme-Fehler“ <span class="tag t-bed">Bedienung</span></h3><dl>
+<dt>Ursache</dt><dd>Noch keine <code>.ogv</code> in <code>aufnahmen/</code> bzw. <code>aufnahme_pfad</code>; recordmydesktop fehlt.</dd>
+<dt>Lösung</dt><dd><code>sudo apt install recordmydesktop</code>; nach ⏹ einige Sekunden auf die Kodierung warten.</dd></dl></div>
+
+<div class="err" id="f38"><h3><span class="id">F38</span>Auge wirkt durchscheinend <span class="tag t-bed">kein Fehler</span></h3><dl>
+<dt>Ursache</dt><dd>Compositor/Fenstermanager-Transparenz (z. B. Deckkraft inaktiver Fenster); war schon in der Originalversion so.</dd>
+<dt>Lösung</dt><dd>In den Compositor-Einstellungen des Fenstermanagers die Deckkraft anpassen.</dd></dl></div>
+
+<div class="err" id="f39"><h3><span class="id">F39</span>Goose führt Befehle ohne Rückfrage aus <span class="tag t-ok">behoben 23.12.</span></h3><dl>
+<dt>Ursache</dt><dd>Gespeicherter Modus <code>auto</code> (siehe <a href="#s-sicher">8</a>), vermutlich durch „Anwenden“ in einem Fenster, das noch „Autonom“ zeigte (<a href="#f20">F20</a>).</dd>
+<dt>Lösung</dt><dd><code>goose_mode</code> in <code>einstellungen.json</code> auf <code>approve</code> gesetzt (Sicherung: <code>einstellungen.json.bak3-2026-12-23</code>). Offene Eye-Chat-Fenster danach neu starten, sonst schreibt „Anwenden“ dort wieder „Autonom“ zurück. Kontrolle: <code>grep goose_mode system/einstellungen.json</code>. Um 03:59 erneut durch „Anwenden“ auf <code>auto</code> gesetzt, am 23.12. wieder auf <code>approve</code> gestellt (Sicherung <code>einstellungen.json.bak4-2026-12-23</code>).</dd></dl></div>
+
+<div class="err" id="f40"><h3><span class="id">F40</span>„(keine Denkschritte geliefert …)“ im Gedanken-Fenster <span class="tag t-bed">Bedienung</span></h3><dl>
+<dt>Ursache</dt><dd>Das Modell hat keinen Denkmodus (mistral, qwen2.5, ki-agent je nach Basis) oder das Fenster war beim Senden noch zu (dann kein <code>think: true</code>).</dd>
+<dt>Lösung</dt><dd>Denkfähiges Modell wählen (qwen3, deepseek-r1), Fenster vor dem Senden öffnen. Werkzeugaufrufe werden trotzdem angezeigt.</dd></dl></div>
+
+<div class="err" id="f41"><h3><span class="id">F41</span>„⏰ … Standby-Sperre nicht möglich“ <span class="tag t-bed">Bedienung</span></h3><dl>
+<dt>Ursache</dt><dd>logind/D-Bus nicht erreichbar oder Polkit verweigert die Sperre (z. B. in einer entfernten Sitzung).</dd>
+<dt>Lösung</dt><dd>Lebenszeichen laufen trotzdem. Test: <code>systemd-inhibit --what=sleep sleep 5</code>. Alternativ Energiesparen in den Xfce-Energieeinstellungen anpassen.</dd></dl></div>
+
+<div class="err" id="f42"><h3><span class="id">F42</span>„⏰ Lebenszeichen fehlgeschlagen“ <span class="tag t-bed">Bedienung</span></h3><dl>
+<dt>Ursache</dt><dd>Host weg (Colab getrennt, neue Tunnel-URL), Modell auf dem Host nicht vorhanden oder Laden dauerte über 120 s.</dd>
+<dt>Lösung</dt><dd>Wie <a href="#f23">F23</a>. Kommt die Verbindung wieder, meldet Eye Chat „Lebenszeichen wieder OK“.</dd></dl></div>
+</section>
+
+<!-- ============================================================ -->
+<section id="s-versionen" data-idx="Versionen;Changelog;GitHub;Release;Git-Tag">
+<h2><span class="nr">11</span>Versionen</h2>
+<table><thead><tr><th>Version</th><th>Datum</th><th>Änderungen</th></tr></thead><tbody>
+<tr><td>1.5</td><td>23.12.2026</td><td>Seitenfenster „🧠 Gedanken“ (Denkschritte, Werkzeugaufrufe, Ergebnisse), „⏰ Wach halten“ (Lebenszeichen + Standby-Sperre)</td></tr>
+<tr><td>1.4</td><td>23.12.2026</td><td>Datei-Werkzeug, Benutzerordner in der Anfrage, Ersatzweg für Werkzeugaufrufe</td></tr>
+<tr><td>1.3</td><td>22.12.2026</td><td>Werkzeug „maus“, <code>think: false</code>, Versionsnummer in Startmeldung</td></tr>
+<tr><td>1.2</td><td>22.12.2026</td><td>„🤖 Agent“ (Goose), Verbindungswächter, <code>keep_alive</code> 30 min</td></tr>
+<tr><td>1.1</td><td>22.12.2026</td><td>Modellliste alle 5 s im Hintergrund</td></tr>
+<tr><td>1.0</td><td>22.12.2026</td><td>Panel unter dem Auge, Griffleiste, Minimieren, Hosts Lokal/Colab/Cloudflare, Modellabgleich bei „Anwenden“, Drucken</td></tr>
+</tbody></table>
+<p>Repo: <code>&lt;KI_MODULE&gt;/antinetz-eye-chat</code> · GitHub-Releases v1.0–v1.5 · Lizenz MIT · Autor: Thomas Fischer AnTiNeTz in cooperation mit Claude Desktop.</p>
+</section>
+
+<!-- ============================================================ -->
+<section id="s-index" data-noindex>
+<h2><span class="nr">12</span>Stichwortverzeichnis</h2>
+<div id="index-liste"></div>
+</section>
+
+<footer>AnTiNeTz Eye Chat &amp; Goose – Installations- und Bedienungsanleitung · erstellt 23.12.2026 aus dem Quellcode (<code>ki-chat.py</code> 1.4), der Goose-Konfiguration und dem Entwicklungsverlauf. Tunnel-Adressen und Zugangsdaten sind bewusst nicht enthalten.</footer>
+</main>
+</div>
+<button id="nach-oben" title="Nach oben" onclick="scrollTo({top:0})">↑</button>
+
+<script>
+(function(){
+  const main=document.getElementById('inhalt');
+  // ---- Inhaltsverzeichnis ----
+  const toc=document.getElementById('toc');
+  document.querySelectorAll('main > section').forEach(sec=>{
+    const h2=sec.querySelector('h2'); if(!h2) return;
+    const li=document.createElement('li'); li.dataset.sec=sec.id;
+    li.innerHTML='<a href="#'+sec.id+'">'+h2.textContent.replace(/^\d+/,'').trim()+'</a>';
+    const subs=sec.querySelectorAll(':scope > .blk > h3[id], :scope > h3[id]');
+    if(subs.length){const ol=document.createElement('ol');
+      subs.forEach(h=>{const l=document.createElement('li');l.dataset.sub=h.id;
+        l.innerHTML='<a href="#'+h.id+'">'+h.textContent.replace(/^[\d.]+/,'').trim()+'</a>';ol.appendChild(l)});
+      li.appendChild(ol)}
+    toc.appendChild(li);
+  });
+  // ---- Stichwortverzeichnis ----
+  const idx={};
+  const add=(w,id,label)=>{w=w.trim();if(!w)return;(idx[w]=idx[w]||[]).push([id,label])};
+  document.querySelectorAll('section[data-idx]').forEach(s=>{
+    const lab=s.querySelector('h2').textContent.match(/^\d+/)[0];
+    s.dataset.idx.split(';').forEach(w=>add(w,s.id,lab))});
+  document.querySelectorAll('.blk > h3[id]').forEach(h=>{
+    const t=h.textContent.replace(/^[\d.]+/,'').trim(), nr=h.textContent.match(/^[\d.]+/);
+    add(t,h.id,nr?nr[0]:'')});
+  document.querySelectorAll('.err[id]').forEach(e=>{
+    const t=e.querySelector('h3').textContent.replace(/^F\d+/,'').replace(/(behoben.*|Bedienung|offen|kein Fehler)\s*$/,'').trim();
+    add(t,e.id,e.id.toUpperCase())});
+  document.querySelectorAll('td:first-child code, th code').forEach(c=>{
+    const s=c.closest('section'); if(s&&!s.hasAttribute('data-noindex')){
+      const lab=s.querySelector('h2').textContent.match(/^\d+/)[0]; add(c.textContent,s.id,lab)}});
+  const strip=s=>s.replace(/^[^A-Za-zÄÖÜäöü0-9]+/,'');
+  const keys=Object.keys(idx).sort((a,b)=>strip(a).localeCompare(strip(b),'de',{sensitivity:'base'}));
+  let html='',cur='';
+  keys.forEach(k=>{const b=k.replace(/^[^A-Za-zÄÖÜäöü0-9]+/,'').charAt(0).toUpperCase()||'#';
+    if(b!==cur){cur=b;html+='<div class="bst">'+b+'</div>'}
+    const seen=new Set();const refs=idx[k].filter(r=>!seen.has(r[0])&&seen.add(r[0]));
+    html+='<div>'+k.replace(/</g,'&lt;')+' – '+refs.map(r=>'<a href="#'+r[0]+'">'+r[1]+'</a>').join(', ')+'</div>'});
+  document.getElementById('index-liste').innerHTML=html;
+
+  // ---- Suche ----
+  const ORIG=main.innerHTML;
+  const q=document.getElementById('q'), info=document.getElementById('treffer');
+  let hits=[],pos=-1,timer;
+  const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ß/g,'ss');
+  function units(){return main.querySelectorAll('section > .blk, section > .err, section tbody tr, section > p, section > ul, section > ol, section > .warn, section > .hinweis, section > .tipp')}
+  function mark(el,terms){
+    const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.parentNode.closest('script,style')?2:1});
+    const nodes=[];while(w.nextNode())nodes.push(w.currentNode);
+    nodes.forEach(n=>{const t=n.nodeValue, nt=norm(t);let ranges=[];
+      terms.forEach(term=>{let i=0;while((i=nt.indexOf(term,i))>-1){ranges.push([i,i+term.length]);i+=term.length}});
+      if(!ranges.length)return; ranges.sort((a,b)=>a[0]-b[0]);
+      const frag=document.createDocumentFragment();let last=0;
+      ranges.forEach(([a,b])=>{if(a<last)return;frag.appendChild(document.createTextNode(t.slice(last,a)));
+        const m=document.createElement('mark');m.textContent=t.slice(a,b);frag.appendChild(m);last=b});
+      frag.appendChild(document.createTextNode(t.slice(last)));n.parentNode.replaceChild(frag,n)});
+  }
+  function suche(){
+    const raw=q.value.trim();
+    main.innerHTML=ORIG; hits=[];pos=-1;
+    document.querySelectorAll('#toc li').forEach(l=>l.classList.remove('aus'));
+    if(!raw){info.textContent='';return}
+    const terms=norm(raw).split(/\s+/).filter(Boolean);
+    let n=0;
+    units().forEach(u=>{
+      if(u.closest('#s-index'))return;
+      const txt=norm(u.textContent);
+      if(terms.every(t=>txt.includes(t))){n++;mark(u,terms)} else u.classList.add('aus')});
+    main.querySelectorAll('section').forEach(s=>{
+      if(s.id==='s-index'){s.classList.add('aus');return}
+      const vis=[...s.querySelectorAll('.blk,.err,tbody tr,:scope>p,:scope>ul,:scope>ol,:scope>.warn,:scope>.hinweis,:scope>.tipp')].some(e=>!e.classList.contains('aus')&&!e.closest('.aus'));
+      if(!vis)s.classList.add('aus');
+      s.querySelectorAll('table').forEach(t=>{if(t.querySelectorAll('tbody tr:not(.aus)').length===0)t.style.display='none'});
+      const li=document.querySelector('#toc li[data-sec="'+s.id+'"]'); if(li&&!vis)li.classList.add('aus')});
+    hits=[...main.querySelectorAll('mark')];
+    document.getElementById('keine').style.display=n?'none':'block';
+    info.textContent=hits.length?hits.length+' Treffer in '+n+' Abschnitten':'0 Treffer';
+    if(hits.length)springe(1);
+  }
+  function springe(d){if(!hits.length)return;if(pos>-1)hits[pos].classList.remove('aktiv');
+    pos=(pos+d+hits.length)%hits.length;hits[pos].classList.add('aktiv');
+    hits[pos].scrollIntoView({block:'center'});info.textContent=(pos+1)+' / '+hits.length+' Treffer'}
+  q.addEventListener('input',()=>{clearTimeout(timer);timer=setTimeout(suche,220)});
+  q.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();springe(e.shiftKey?-1:1)}
+    if(e.key==='Escape'){q.value='';suche()}});
+  document.getElementById('nach').onclick=()=>springe(1);
+  document.getElementById('vor').onclick=()=>springe(-1);
+  document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='f'){e.preventDefault();q.focus();q.select()}});
+  const p=new URLSearchParams(location.search).get('q'); if(p){q.value=p;suche()}
+})();
+</script>
+</body>
+</html>

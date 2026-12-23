@@ -7,6 +7,20 @@ Versionen werden fortlaufend gezählt (1.0, 1.1, 1.2 …). Jede Version ist als 
 git checkout v1.2
 ```
 
+## 1.5 – 2026-12-23
+
+- **Anleitung** im Repo: `docs/Eye_Chat_Anleitung.html` (Installation, Bedienung, Suche, Fehlerprotokoll)
+- **🧠 Gedanken**: Seitenfenster mit dem Gedankenverlauf der KI – Denkschritte des Modells
+  (Ollama-Feld `thinking` bzw. `<think>`-Blöcke), jeder Werkzeugaufruf mit Argumenten und
+  jedes Ergebnis, live mitlaufend; Speichern als Textdatei in `gedanken/`. Solange das
+  Fenster offen ist, fragt Eye Chat den Denkmodus an (`think: true`); Modelle ohne
+  Denkmodus antworten dann normal (automatischer zweiter Versuch ohne `think`)
+- `<think>`-Blöcke landen nicht mehr im Chat, sondern im Seitenfenster
+- **⏰ Wach halten**: Lebenszeichen an den Ollama-Server in einstellbaren Abständen
+  (`keepalive_intervall`, Standard 120 s) – hält das Modell geladen – und Standby-Sperre
+  über logind, solange Eye Chat läuft (fällt beim Beenden automatisch weg)
+- Beide Schalter merken ihren Zustand (`gedanken_fenster`, `keepalive_enabled`)
+
 ## 1.4 – 2026-12-23
 
 - Datei-Werkzeug im Chat (Schalter „Dateien“): Ordner auflisten, Ordner anlegen, Dateien
